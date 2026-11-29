@@ -242,6 +242,13 @@
         <button type="button" data-val="man">Manuales</button>
         <button type="button" data-val="ele">Eléctricas</button>
       </div>
+      <details class="tpay" style="margin:8px 0">
+        <summary><b>Qué significan cajón empotrado, altura y urgencia</b></summary>
+        <p class="hint">Cronoshare los usa para subir el precio pero no los define. Lo de abajo es mi explicación y mi propuesta: ajústala a tu criterio.</p>
+        <p class="hint"><b>Cajón empotrado:</b> el cajón de la persiana (la caja de arriba donde se enrolla) está metido dentro de la pared y solo se llega por una tapa pequeña. Hay que trabajar a ciegas y cuesta más. Lo contrario es el cajón visible, con tapa grande y fácil de abrir.</p>
+        <p class="hint"><b>Altura:</b> Cronoshare solo dice que sube el precio si hay que usar escalera grande o andamio. Mi propuesta: cuando el cajón queda a más de unos 2,5 m del suelo (techos altos, ventanas de escalera) o hay que trabajar desde fuera.</p>
+        <p class="hint"><b>Urgencia:</b> el formulario de Cronoshare usa «urgente = en las próximas 24 horas». Tu aplicación la entiende como mismo día o fuera de horario (el botón «Urgencia» de abajo).</p>
+      </details>
       <div class="sub">Trabajos (toca + para añadir; al añadir sale el rango del mercado para elegir cuánto cobrar)</div>
       <div id="tRows"></div>
       <div class="sub">Motor y piezas eléctricas (las que pones tú)</div>
@@ -423,8 +430,9 @@ var FIELDS = [
 
 /* ---- Tarifario (precio por trabajo, de tu Notion: Tarifario de persianas y Central de persianas eléctricas) ---- */
 var TJOBS = [
-  { k: "cinta", label: "Cambiar la cinta", note: "cinta incluida", price: 45, multi: true, short: "cambio de la cinta", lo: 30, hi: 60, src: "Cronoshare: 30-60 (hasta 100 con cajón empotrado, altura o urgencia)" },
-  { k: "cintarec", label: "Cinta + recogedor", note: "todo incluido", price: 55, multi: true, short: "cambio de la cinta y del recogedor", lo: 40, hi: 75, src: "Tu tarifario 45-75; Cronoshare: cinta 30-60 y recogedor 30-60" },
+  { k: "cinta", label: "Cambiar la cinta", note: "cinta incluida", price: 45, multi: true, short: "cambio de la cinta", lo: 30, hi: 60, src: "Cronoshare: 30-60; hasta 100 con cajón empotrado, altura o urgencia (mira «Qué significan» arriba)" },
+  { k: "cintarec", label: "Cinta + recogedor", note: "todo incluido", price: 55, multi: true, short: "cambio de la cinta y del recogedor", lo: 40, hi: 100, src: "Tu tarifario 45-75. Cronoshare da cinta 30-60 y recogedor 30-60 por separado. Sube hacia 100 con cajón empotrado, altura o urgencia (mi ajuste)" },
+  { k: "paquete", label: "Cambio completo del mecanismo: cinta, recogedor, flejes y topes, contera o rodamiento", note: "todo incluido, más barato que sumar cada cosa", price: 90, multi: true, short: "cambio completo del mecanismo de la persiana", lo: 70, hi: 130, src: "Mi propuesta: sueltos en tu tarifario suman 145 (55 + 45 + 45); Cronoshare por separado suma 80-170 (cinta, recogedor y flejes). Se cobra menos porque se abre el cajón una sola vez" },
   { k: "fleje", label: "Flejes o topes", note: "pieza incluida", price: 45, multi: true, short: "cambio de flejes o topes", lo: 20, hi: 50, src: "Cronoshare: 20-50, piezas y montaje incluidos" },
   { k: "guia", label: "Guía o polea de pared (desde)", note: "pieza aparte", price: 60, multi: true, from: true, short: "arreglo de la guía de la persiana", lo: 50, hi: 150, src: "Cronoshare: guías 80-150; atascada 50-150" },
   { k: "lamas", label: "Cambiar 1-2 lamas", note: "lamas incluidas", price: 60, multi: true, short: "cambio de lamas", lo: 50, hi: 100, src: "Cronoshare: 1-3 lamas 50-100" },
@@ -700,6 +708,12 @@ function calculateTariff(p) {
   if (p.xOut === true)    { extras += outP;    lines.push({ label: "Fuera de zona base", amount: round2(outP) }); }
 
   /* Avisos para que no se te olvide una pieza */
+  if (picked.indexOf("paquete") !== -1) {
+    var dup = ["cinta", "cintarec", "fleje", "ctrod"].filter(function (k) { return picked.indexOf(k) !== -1; });
+    if (dup.length > 0) {
+      w.push({ key: "q_" + dup[0], msg: "Ya llevas el cambio completo del mecanismo: la cinta, el recogedor, los flejes y la contera o rodamiento van incluidos. Quita el suelto para no cobrarlo dos veces." });
+    }
+  }
   if (motorJob && !motorPart) {
     w.push({ key: "q_cmotor", msg: "Cambiar el motor: falta elegir el motor en «Motor y piezas» (o lo trae el cliente)." });
   }
@@ -1011,6 +1025,15 @@ TESTS.push({
   run: function () {
     var r = calculateTariff(tariffParams({ q_finales: 1, q_cableado: 1, q_centralita: 1 }));
     return [["Trabajos", 230, r.jobsTotal], ["Base", 230, r.basePrice], ["Necesita enchufe", true, r.needsPower]];
+  }
+});
+TESTS.push({
+  name: "14. Cambio completo del mecanismo: 90 € frente a 145 € sueltos, y aviso si se mezcla",
+  run: function () {
+    var a = calculateTariff(tariffParams({ q_paquete: 1 }));
+    var suelto = calculateTariff(tariffParams({ q_cintarec: 1, q_fleje: 1, q_ctrod: 1 }));
+    var b = calculateTariff(tariffParams({ q_paquete: 1, q_cinta: 1 }));
+    return [["Paquete", 90, a.basePrice], ["Avisos paquete", 0, a.warnings.length], ["Sueltos", 145, suelto.basePrice], ["Aviso al mezclar", 1, b.warnings.length]];
   }
 });
 TESTS.push({
