@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>VOLTIO - Cotizador v3.0</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --card: #131c2e;
+    --card2: #0e1626;
+    --line: #26324a;
+    --txt: #e8edf7;
+    --mut: #94a1ba;
+    --acc: #f5a623;
+    --acc-soft: rgba(245, 166, 35, .14);
+    --ok: #34d399;
+    --ok-soft: rgba(52, 211, 153, .12);
+    --bad: #f87171;
+    --bad-soft: rgba(248, 113, 113, .12);
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--txt);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.4;
+    padding-bottom: 80px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+  header {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(11, 18, 32, .96);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 12px;
+  }
+  .bar { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo {
+    width: 36px; height: 36px; border-radius: 10px; background: var(--acc); color: #111;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; flex: none;
+  }
+  .brand h1 { margin: 0; font-size: 17px; letter-spacing: .5px; }
+  .brand p { margin: 0; font-size: 12px; color: var(--mut); }
+  .headtotal { text-align: right; flex: none; }
+  .headtotal span { display: block; font-size: 11px; color: var(--mut); }
+  .headtotal b { font-size: 20px; color: var(--acc); font-variant-numeric: tabular-nums; }
+
+  main { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  main > * { min-width: 0; }
+  .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; }
+  .sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 14px 0 8px; }
+  .hint { font-size: 13px; color: var(--mut); margin: 6px 0 0; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (min-width: 560px) {
+    .grid2 { grid-template-columns: 1fr 1fr; }
+    .grid3 { grid-template-columns: 1fr 1fr 1fr; }
+  }
+
+  @media (max-width: 479px) { .gridm { grid-template-columns: 1fr; } }
+
+  /* Trabajos (casillas grandes) */
+  .job { display: block; position: relative; }
+  .job input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .jobbox {
+    display: flex; align-items: center; gap: 10px; min-height: 58px;
+    background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+  }
+  .jobbox i {
+    flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid #46557a;
+    display: flex; align-items: center; justify-content: center; font-style: normal; font-weight: 900; color: transparent; font-size: 15px;
+  }
+  .jobbox b { display: block; font-size: 15px; }
+  .jobbox small { display: block; font-size: 12px; color: var(--mut); }
+  .job input:checked + .jobbox { border-color: var(--acc); background: var(--acc-soft); }
+  .job input:checked + .jobbox i { background: var(--acc); border-color: var(--acc); color: #111; }
+  .job input:focus-visible + .jobbox { outline: 2px solid var(--acc); outline-offset: 2px; }
+
+  /* Botones de opciones */
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; min-height: 46px; padding: 6px 4px; border-radius: 10px;
+    background: var(--card2); border: 1px solid var(--line); color: var(--mut); font-weight: 700; font-size: 14px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--acc-soft); border-color: var(--acc); color: var(--acc); }
+
+  /* Campos */
+  .field { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; }
+  .field label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; }
+  .field .row { display: flex; align-items: center; gap: 6px; }
+  .field input {
+    width: 100%; min-width: 0; min-height: 44px; background: #0a101c; border: 1px solid var(--line); border-radius: 9px;
+    padding: 6px 10px; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+  .field input:focus { border-color: var(--acc); outline: none; }
+  .field input.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .field .unit { flex: none; font-size: 12px; color: var(--mut); min-width: 30px; }
+  .step {
+    flex: none; width: 46px; height: 44px; border-radius: 9px; background: #1b2740; border: 1px solid var(--line);
+    font-size: 22px; font-weight: 700; line-height: 1;
+  }
+  .step:active { background: var(--acc-soft); }
+
+  /* Filas del tarifario y de las piezas */
+  .trow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .trow .tname { flex: 1; min-width: 0; }
+  .trow .tname b { display: block; font-size: 14px; }
+  .trow .tname small { display: block; font-size: 12px; color: var(--mut); }
+  .tprice { font-size: 13px; color: var(--acc); white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: 700; }
+  .qty { display: flex; gap: 4px; align-items: center; flex: none; }
+  .qty .step { width: 40px; height: 44px; }
+  .qin { width: 46px; min-height: 44px; text-align: center; background: #0a101c; border: 1px solid var(--line); border-radius: 9px; font-size: 16px; font-weight: 700; }
+  .qin:focus { border-color: var(--acc); outline: none; }
+  .qin.bad { border-color: var(--bad); background: var(--bad-soft); }
+
+  /* Resumen */
+  .total { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .total span { font-size: 13px; color: var(--mut); }
+  .total b { font-size: 32px; color: var(--acc); font-variant-numeric: tabular-nums; }
+  .lines { margin: 8px 0 0; padding: 0; list-style: none; }
+  .lines li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 15px; }
+  .lines li:last-child { border-bottom: 0; }
+  .lines li span { color: var(--mut); }
+  .lines li b { font-variant-numeric: tabular-nums; }
+  .lines li.strong span, .lines li.strong b { color: var(--txt); font-weight: 800; }
+  .lines li.good b { color: var(--ok); }
+  .notice { margin-top: 10px; border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+  .notice.warn { background: var(--bad-soft); border: 1px solid rgba(248, 113, 113, .45); color: #fecaca; }
+  .notice.info { background: var(--acc-soft); border: 1px solid rgba(245, 166, 35, .45); color: #fde5b4; }
+  .notice ul { margin: 4px 0 0; padding-left: 18px; }
+  [hidden] { display: none !important; }
+
+  /* Salidas */
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .tabs button {
+    flex: none; min-height: 44px; padding: 6px 14px; border-radius: 10px;
+    background: var(--card2); border: 1px solid var(--line); color: var(--mut); font-weight: 700; font-size: 14px;
+  }
+  .tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #111; }
+  textarea {
+    width: 100%; min-height: 120px; margin-top: 8px; background: #0a101c; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px; font-size: 15px; line-height: 1.45; resize: none;
+  }
+  textarea.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: #a7f3d0; }
+  .btn {
+    min-height: 48px; padding: 8px 16px; border-radius: 12px; border: 1px solid transparent; font-weight: 800; font-size: 15px;
+  }
+  .btn.primary { background: var(--acc); color: #111; width: 100%; margin-top: 8px; }
+  .btn.ghost { background: var(--card2); border-color: var(--line); color: var(--txt); }
+  .btn.danger { background: var(--bad-soft); border-color: rgba(248, 113, 113, .5); color: #fecaca; width: 100%; margin-top: 12px; }
+  .btn:active { transform: scale(.98); }
+
+  /* Tarifas plegables */
+  details > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    min-height: 44px; font-weight: 800; font-size: 15px;
+  }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: "+"; font-size: 24px; color: var(--acc); width: 28px; text-align: center; }
+  details[open] > summary::after { content: "–"; }
+
+  /* Tests */
+  .test { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; background: var(--card2); }
+  .test.pass { border-color: rgba(52, 211, 153, .5); }
+  .test.fail { border-color: rgba(248, 113, 113, .6); }
+  .test h3 { margin: 0 0 6px; font-size: 14px; }
+  .test.pass h3 { color: var(--ok); }
+  .test.fail h3 { color: var(--bad); }
+  .test table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .test th, .test td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+  .test th { color: var(--mut); font-weight: 600; }
+  .test td.ko { color: var(--bad); font-weight: 800; }
+  .test td.okc { color: var(--ok); }
+  .testhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .badge.fail { background: var(--bad-soft); color: var(--bad); }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 90px); opacity: 0; transition: all .25s;
+    background: #1b2740; border: 1px solid var(--acc); color: var(--txt); padding: 12px 20px; border-radius: 12px;
+    font-weight: 800; z-index: 50; pointer-events: none; max-width: 90vw; text-align: center;
+  }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="brand">
+      <div class="logo">V</div>
+      <div>
+        <h1>VOLTIO</h1>
+        <p>Cotizador v3.0 · sin conexión</p>
+      </div>
+    </div>
+    <div class="headtotal">
+      <span>Total presupuesto</span>
+      <b id="headTotal">0,00 €</b>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. TRABAJO -->
+  <section class="card">
+    <div class="testhead" style="margin-bottom:10px">
+      <h2 style="margin:0">1. Trabajo</h2>
+      <button type="button" class="btn ghost" id="btnNew">Nuevo cliente</button>
+    </div>
+    <div class="sub" style="margin-top:0">Cómo calcular</div>
+    <div class="seg" id="segMode">
+      <button type="button" data-val="tariff">Por tarifario (precio por trabajo)</button>
+      <button type="button" data-val="hours">Por horas</button>
+    </div>
+
+    <div id="boxTariff">
+      <div class="sub">Trabajos (toca + para añadir)</div>
+      <div id="tRows"></div>
+      <div class="sub">Motor y piezas eléctricas (las que pones tú)</div>
+      <p class="hint" style="margin-top:0">Pon el coste de compra en «Tarifas». Aquí se les suma el margen sobre piezas.</p>
+      <div id="pRows"></div>
+      <div class="sub">Extras</div>
+      <div class="grid2">
+        <label class="job"><input type="checkbox" id="xUrgent"><span class="jobbox"><i>✓</i><span><b>Urgencia</b><small>Mismo día o fuera de horario</small></span></span></label>
+        <label class="job"><input type="checkbox" id="xOut"><span class="jobbox"><i>✓</i><span><b>Fuera de zona base</b><small>Fuera de Getafe, Illescas, Parla, Leganés, Fuenlabrada y Pinto</small></span></span></label>
+      </div>
+    </div>
+
+    <div id="boxHours" hidden>
+    <div class="grid2">
+      <label class="job"><input type="checkbox" id="jobTape"><span class="jobbox"><i>✓</i><span><b>Cambiar la cinta</b><small>Solo la cinta de la persiana</small></span></span></label>
+      <label class="job"><input type="checkbox" id="jobCoiler"><span class="jobbox"><i>✓</i><span><b>Cambiar el recogedor</b><small>Solo la caja donde se enrolla la cinta</small></span></span></label>
+      <label class="job"><input type="checkbox" id="jobMotor"><span class="jobbox"><i>✓</i><span><b>Poner motor</b><small>Motor + soporte y contera</small></span></span></label>
+      <label class="job"><input type="checkbox" id="jobSmartModule"><span class="jobbox"><i>✓</i><span><b>Módulo WiFi / Zigbee</b><small>Para manejar la persiana desde el móvil</small></span></span></label>
+      <label class="job"><input type="checkbox" id="jobWiring"><span class="jobbox"><i>✓</i><span><b>Pasar cable</b><small>Llevar corriente hasta la persiana</small></span></span></label>
+    </div>
+
+    <div class="sub">Pared</div>
+    <div class="seg" id="segWall">
+      <button type="button" data-val="brick">Ladrillo</button>
+      <button type="button" data-val="pladur">Pladur</button>
+    </div>
+
+    <div class="sub">Dificultad (multiplica el tiempo)</div>
+    <div class="seg" id="segDiff">
+      <button type="button" data-val="1">Fácil ×1</button>
+      <button type="button" data-val="1.25">Media ×1,25</button>
+      <button type="button" data-val="1.5">Difícil ×1,5</button>
+    </div>
+
+    <div class="sub">Medidas (las estimas tú)</div>
+    <div class="grid3 gridm">
+      <div class="field">
+        <label for="units">Número de persianas</label>
+        <div class="row">
+          <button type="button" class="step" data-for="units" data-step="-1" data-min="1" aria-label="Menos persianas">−</button>
+          <input type="text" inputmode="numeric" id="units" value="1" autocomplete="off">
+          <button type="button" class="step" data-for="units" data-step="1" data-min="1" aria-label="Más persianas">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="cableMeters">Metros de cable (total)</label>
+        <div class="row">
+          <button type="button" class="step" data-for="cableMeters" data-step="-0.5" aria-label="Menos metros de cable">−</button>
+          <input type="text" inputmode="decimal" id="cableMeters" value="0" autocomplete="off">
+          <button type="button" class="step" data-for="cableMeters" data-step="0.5" aria-label="Más metros de cable">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="conduitMeters">Metros de canaleta / roza</label>
+        <div class="row">
+          <button type="button" class="step" data-for="conduitMeters" data-step="-0.5" aria-label="Menos metros de canaleta">−</button>
+          <input type="text" inputmode="decimal" id="conduitMeters" value="0" autocomplete="off">
+          <button type="button" class="step" data-for="conduitMeters" data-step="0.5" aria-label="Más metros de canaleta">+</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fixPoints">Puntos de fijación (tacos)</label>
+        <div class="row">
+          <button type="button" class="step" data-for="fixPoints" data-step="-1" aria-label="Menos puntos de fijación">−</button>
+          <input type="text" inputmode="numeric" id="fixPoints" value="0" autocomplete="off">
+          <button type="button" class="step" data-for="fixPoints" data-step="1" aria-label="Más puntos de fijación">+</button>
+        </div>
+      </div>
+    </div>
+
+    </div>
+
+    <div class="sub">IVA</div>
+    <div class="seg" id="segIva">
+      <button type="button" data-val="0">Sin IVA</button>
+      <button type="button" data-val="10">10 %</button>
+      <button type="button" data-val="21">21 %</button>
+    </div>
+  </section>
+
+  <!-- 2. RESUMEN -->
+  <section class="card" aria-live="polite">
+    <div class="total">
+      <span>Total presupuesto</span>
+      <b id="outTotal">0,00 €</b>
+    </div>
+    <ul class="lines" id="outLines"></ul>
+    <div class="notice info" id="minNotice" hidden></div>
+    <div class="notice warn" id="warnBox" hidden></div>
+  </section>
+
+  <!-- 3. MENSAJES -->
+  <section class="card">
+    <h2>2. Mensajes para copiar</h2>
+    <div class="tabs" id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="whatsapp">WhatsApp</button>
+      <button type="button" role="tab" data-tab="wallapop">Wallapop</button>
+      <button type="button" role="tab" data-tab="preguntas">Preguntas</button>
+      <button type="button" role="tab" data-tab="json">JSON</button>
+    </div>
+    <p class="hint" id="tabHint"></p>
+    <textarea id="outText" readonly inputmode="none" spellcheck="false"></textarea>
+    <button type="button" class="btn primary" id="btnCopy">Copiar</button>
+    <button type="button" class="btn ghost" id="btnShare" style="width:100%;margin-top:8px" hidden>Compartir (WhatsApp y otras)</button>
+  </section>
+
+  <!-- 4. TARIFAS -->
+  <section class="card">
+    <details id="ratesPanel">
+      <summary>Tarifas y tiempos</summary>
+      <p class="hint" id="storageNote">Se guardan solas en este móvil.</p>
+      <div class="sub">Tarifario: reglas generales</div>
+      <div class="grid3" id="ratesTGen"></div>
+      <div class="sub">Tarifario: precio de cada trabajo</div>
+      <div class="grid3" id="ratesTJobs"></div>
+      <div class="sub">Piezas: coste de compra (con IVA, como en el ticket)</div>
+      <div class="grid3" id="ratesParts"></div>
+      <div class="sub">Por horas: general</div>
+      <div class="grid3" id="ratesGeneral"></div>
+      <div class="sub">Por horas: material</div>
+      <div class="grid3" id="ratesMaterial"></div>
+      <div class="sub">Por horas: tiempos</div>
+      <div class="grid3" id="ratesTime"></div>
+      <button type="button" class="btn danger" id="btnReset">Restablecer tarifas</button>
+    </details>
+  </section>
+
+  <!-- 5. TESTS -->
+  <section class="card">
+    <div class="testhead">
+      <h2 style="margin:0" id="testTitle">Tests</h2>
+      <span class="badge" id="testBadge">–</span>
+    </div>
+    <p class="hint">Valores calculados a mano. No usan la pantalla ni las tarifas guardadas.</p>
+    <div id="testList"></div>
+    <button type="button" class="btn ghost" id="btnTests" style="width:100%;margin-top:10px">Ejecutar tests otra vez</button>
+  </section>
+
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   NÚCLEO (sin DOM): tarifas, cálculo, mensajes y tests
+   ===================================================================== */
+var VERSION = "3.0";
+var PHONE = "611 09 42 21";   /* WhatsApp de trabajo */
+var STORAGE_KEY = "voltio_tarifas_v2";
+var MAX_MARGIN = 90;
+
+var FIELDS = [
+  { key: "rateHourly",       group: "general",  label: "Mano de obra",              unit: "€/h",   def: 38 },
+  { key: "rateMargin",       group: "general",  label: "Margen sobre venta",        unit: "%",     def: 25 },
+  { key: "rateTravel",       group: "general",  label: "Desplazamiento",            unit: "€",     def: 0 },
+  { key: "rateMinimum",      group: "general",  label: "Mínimo por salida",         unit: "€",     def: 0 },
+
+  { key: "rateTape",         group: "material", label: "Cinta",                     unit: "€",     def: 9.5 },
+  { key: "rateCoiler",       group: "material", label: "Recogedor",                 unit: "€",     def: 14 },
+  { key: "rateMotor",        group: "material", label: "Motor tubular",             unit: "€",     def: 58 },
+  { key: "rateSupport",      group: "material", label: "Soporte + contera",         unit: "€",     def: 12 },
+  { key: "rateSmartModule",  group: "material", label: "Módulo WiFi/Zigbee",        unit: "€",     def: 24 },
+  { key: "rateCable",        group: "material", label: "Manguera 3x1,5",            unit: "€/m",   def: 1.65 },
+  { key: "rateConduit",      group: "material", label: "Tubo / canaleta",           unit: "€/m",   def: 2.2 },
+  { key: "ratePladurFix",    group: "material", label: "Fijación pladur",           unit: "€/pto", def: 4.5 },
+  { key: "rateBrickFix",     group: "material", label: "Fijación ladrillo",         unit: "€/pto", def: 2.5 },
+
+  { key: "timeTape",         group: "time",     label: "Cambiar cinta",             unit: "h",     def: 0.6 },
+  { key: "timeCoiler",       group: "time",     label: "Cambiar recogedor",         unit: "h",     def: 0.4 },
+  { key: "timeMotor",        group: "time",     label: "Poner motor",               unit: "h",     def: 2 },
+  { key: "timeSmartModule",  group: "time",     label: "Módulo WiFi/Zigbee",        unit: "h",     def: 0.75 },
+  { key: "timeWiring",       group: "time",     label: "Pasar cable (preparación)", unit: "h",     def: 0.5 },
+  { key: "timeCable",        group: "time",     label: "Cable por metro",           unit: "h/m",   def: 0.12 },
+  { key: "timeConduitBrick", group: "time",     label: "Canaleta en ladrillo",      unit: "h/m",   def: 0.35 },
+  { key: "timeConduitPladur",group: "time",     label: "Canaleta en pladur",        unit: "h/m",   def: 0.2 },
+  { key: "timeFixBrick",     group: "time",     label: "Fijación en ladrillo",      unit: "h/pto", def: 0.08 },
+  { key: "timeFixPladur",    group: "time",     label: "Fijación en pladur",        unit: "h/pto", def: 0.05 }
+];
+
+/* ---- Tarifario (precio por trabajo, de tu Notion: Tarifario de persianas y Central de persianas eléctricas) ---- */
+var TJOBS = [
+  { k: "cinta",    label: "Cambiar la cinta",                         note: "cinta incluida",                 price: 45,  multi: true,  short: "cambio de la cinta" },
+  { k: "cintarec", label: "Cinta + recogedor",                        note: "todo incluido",                  price: 55,  multi: true,  short: "cambio de la cinta y del recogedor" },
+  { k: "mecanica", label: "Flejes, topes, guías o atasco (desde)",    note: "pieza aparte",                   price: 60,  multi: true,  from: true, short: "arreglo de la persiana (flejes, topes o guías)" },
+  { k: "lamas",    label: "Cambiar 1-2 lamas",                        note: "lamas incluidas",                price: 60,  multi: true,  short: "cambio de lamas" },
+  { k: "lamaextra",label: "Cada lama de más (desde la 3.ª)",          note: "",                               price: 10,  multi: false, short: "lamas de más" },
+  { k: "eje",      label: "Eje, rodamientos o contera (desde)",       note: "pieza aparte",                   price: 70,  multi: true,  from: true, short: "cambio de eje o contera" },
+  { k: "cajon",    label: "Cajón: tapa o testero (desde)",            note: "pieza aparte",                   price: 70,  multi: true,  from: true, short: "arreglo de la tapa del cajón" },
+  { k: "revision", label: "Revisión de avería",                       note: "se descuenta si arreglas",       price: 50,  multi: false, short: "revisión de la avería" },
+  { k: "cmotor",   label: "Cambiar el motor: instalación",            note: "el motor va aparte, en piezas",  price: 115, multi: true,  power: true, ask: "label", short: "cambio del motor de la persiana" },
+  { k: "motorizar",label: "Motorizar persiana manual",                note: "motor básico + interruptor + instalación",  price: 180, multi: true, power: true, short: "poner motor a la persiana" },
+  { k: "repelec",  label: "Reparación eléctrica sin cambiar motor (desde)", note: "pieza aparte",             price: 70,  multi: true,  from: true, power: true, ask: "label", short: "reparación eléctrica de la persiana" },
+  { k: "interr",   label: "Cambiar solo el interruptor",              note: "interruptor incluido",           price: 45,  multi: false, power: true, short: "cambio del interruptor" },
+  { k: "mando",    label: "Añadir mando a distancia (relé o receptor de radio)", note: "mando y receptor aparte", price: 45, multi: false, power: true, short: "mando a distancia para la persiana" },
+  { k: "movil",    label: "Conectar al móvil (módulo Wi-Fi): mano de obra", note: "el módulo va aparte",      price: 70,  multi: false, power: true, short: "manejo de la persiana desde el móvil" },
+  { k: "canaleta", label: "Canaleta vista hasta el cajón",            note: "por persiana",                   price: 50,  multi: false, power: true, short: "canaleta para la corriente" },
+  { k: "rozac",    label: "Roza corta (tubo y yeso, sin pintura)",    note: "por persiana",                   price: 65,  multi: false, power: true, short: "roza corta para el cable" },
+  { k: "rozal",    label: "Roza larga o con pintura",                 note: "por persiana",                   price: 150, multi: false, power: true, short: "roza larga para el cable" }
+];
+/* Piezas que compras tú. cost = lo que pagas con IVA. */
+var PARTS = [
+  { g: "Motores", k: "mLid10",  label: "Kit motor LID 10 N·m (eje 40) · Obramat",           cost: 43,     motor: true },
+  { g: "Motores", k: "mLid20",  label: "Kit motor LID 20 N·m (eje 60) · Obramat",           cost: 49,     motor: true },
+  { g: "Motores", k: "mLid40",  label: "Kit motor LID 40 N·m · Obramat",                     cost: 49.95,  motor: true },
+  { g: "Motores", k: "mDimoel", label: "Motor DIMOEL Shut 40 N·m · Leroy Merlin",            cost: 49.99,  motor: true },
+  { g: "Motores", k: "mOximo",  label: "Motor Somfy Oximo RTS 20/17 (ref. 1041380, con radio) · orient.", cost: 338.66, motor: true },
+  { g: "Motores", k: "mCinta",  label: "Motor de cinta (sustituye al recogedor) · orient.",  cost: 180,    motor: true },
+  { g: "Interruptor, mando y radio", k: "swAsfora", label: "Interruptor de persiana Schneider Asfora",   cost: 7.93 },
+  { g: "Interruptor, mando y radio", k: "swUnica",  label: "Interruptor de persiana Schneider New Unica", cost: 12.46 },
+  { g: "Interruptor, mando y radio", k: "swSimon",  label: "Interruptor de persiana Simon 82",            cost: 18.25 },
+  { g: "Interruptor, mando y radio", k: "rele",     label: "Relé Wi-Fi para motor de persiana con mando · Obramat", cost: 16 },
+  { g: "Interruptor, mando y radio", k: "mando1",   label: "Mando 1 canal Vidue (ref. 25023628)",         cost: 11.25 },
+  { g: "Interruptor, mando y radio", k: "mando9",   label: "Mando 9 canales Vidue (ref. 25024078)",       cost: 18.26 },
+  { g: "Interruptor, mando y radio", k: "vidueKit", label: "Dispositivo Wi-Fi/RF + mando Vidue",          cost: 31.44 },
+  { g: "Interruptor, mando y radio", k: "centralis",label: "Somfy Centralis Indoor RTS (ref. 1810096, receptor de radio) · orient.", cost: 120 },
+  { g: "Interruptor, mando y radio", k: "situo5",   label: "Somfy Situo 5 Variation RTS (mando de 5 canales)", cost: 119 },
+  { g: "Móvil", k: "shelly3", label: "Shelly 2PM Gen3 (2 persianas)", cost: 19.9 },
+  { g: "Móvil", k: "shelly4", label: "Shelly 2PM Gen4 (2 persianas)", cost: 29.9 },
+  { g: "Mecánica", k: "ejeP",    label: "Eje octogonal 2 m (ref. 10109911)", cost: 9.29 },
+  { g: "Mecánica", k: "contera", label: "Contera de PVC",                    cost: 2.1 },
+  { g: "Cable", k: "cableP",    label: "Cable 3G1,5 (por metro)",            cost: 1.65, dec: true, unit: "m" },
+  { g: "Cable", k: "canaletaP", label: "Canaleta o tubo (por metro)",        cost: 2.2,  dec: true, unit: "m" }
+];
+(function () {
+  FIELDS.push({ key: "tMin",    group: "tgen", label: "Mínimo por salida",               unit: "€", def: 45 });
+  FIELDS.push({ key: "tMarkup", group: "tgen", label: "Margen sobre piezas",             unit: "%", def: 15 });
+  FIELDS.push({ key: "tDisc",   group: "tgen", label: "Descuento por persiana de más",   unit: "€", def: 20 });
+  FIELDS.push({ key: "tUrgent", group: "tgen", label: "Urgencia",                        unit: "€", def: 12 });
+  FIELDS.push({ key: "tOut",    group: "tgen", label: "Fuera de zona base",              unit: "€", def: 15 });
+  for (var i = 0; i < TJOBS.length; i++) {
+    FIELDS.push({ key: "pr_" + TJOBS[i].k, group: "tjobs", label: TJOBS[i].label, unit: "€", def: TJOBS[i].price });
+  }
+  for (var j = 0; j < PARTS.length; j++) {
+    FIELDS.push({ key: "pc_" + PARTS[j].k, group: "parts", label: PARTS[j].label, unit: PARTS[j].unit ? "€/m" : "€", def: PARTS[j].cost });
+  }
+})();
+
+var LABELS = { units: "Número de persianas", cableMeters: "Metros de cable", conduitMeters: "Metros de canaleta", fixPoints: "Puntos de fijación" };
+var DEFAULTS = {};
+(function () {
+  for (var i = 0; i < FIELDS.length; i++) {
+    DEFAULTS[FIELDS[i].key] = FIELDS[i].def;
+    LABELS[FIELDS[i].key] = FIELDS[i].label;
+  }
+  for (var a = 0; a < TJOBS.length; a++) { LABELS["q_" + TJOBS[a].k] = TJOBS[a].label + " (cantidad)"; }
+  for (var b = 0; b < PARTS.length; b++) { LABELS["q_" + PARTS[b].k] = PARTS[b].label + " (cantidad)"; }
+})();
+
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+
+/* Convierte un valor a número. Un 0 es un 0. Vacío, texto raro o negativo = 0 con aviso. */
+function parseNum(raw, key, warnings) {
+  var label = LABELS[key];
+  var n;
+  if (typeof raw === "number") {
+    n = raw;
+  } else {
+    var s = (raw === undefined || raw === null) ? "" : String(raw).trim();
+    if (s === "") {
+      warnings.push({ key: key, msg: label + ": campo vacío. Se calcula como 0." });
+      return 0;
+    }
+    n = Number(s.replace(",", "."));
+  }
+  if (!isFinite(n)) {
+    warnings.push({ key: key, msg: label + ": valor no válido. Se calcula como 0." });
+    return 0;
+  }
+  if (n < 0) {
+    warnings.push({ key: key, msg: label + ": no puede ser negativo. Se calcula como 0." });
+    return 0;
+  }
+  return n;
+}
+
+/*
+  Fórmula:
+    Material     = suma de materiales de los trabajos + cable + canaleta + puntos de fijación
+    Horas        = suma de tiempos × dificultad
+    Coste        = Material + Horas × €/h + Desplazamiento
+    Precio base  = Coste / (1 − Margen)      (margen real sobre el precio de venta, 0–90 %)
+    Si Precio base < Mínimo por salida, se cobra el mínimo
+    Total        = Precio base + IVA
+*/
+function calculateQuote(p) {
+  var w = [];
+  function g(key) { return parseNum(p[key], key, w); }
+
+  var hourly = g("rateHourly");
+  var margin = g("rateMargin");
+  var travel = g("rateTravel");
+  var minimum = g("rateMinimum");
+  var tape = g("rateTape"), coiler = g("rateCoiler"), motor = g("rateMotor"), support = g("rateSupport");
+  var smart = g("rateSmartModule"), cableP = g("rateCable"), conduitP = g("rateConduit");
+  var pladurFix = g("ratePladurFix"), brickFix = g("rateBrickFix");
+  var tTape = g("timeTape"), tCoiler = g("timeCoiler"), tMotor = g("timeMotor"), tSmart = g("timeSmartModule");
+  var tWiring = g("timeWiring"), tCable = g("timeCable");
+  var tConduitBrick = g("timeConduitBrick"), tConduitPladur = g("timeConduitPladur");
+  var tFixBrick = g("timeFixBrick"), tFixPladur = g("timeFixPladur");
+
+  var cableMeters = g("cableMeters");
+  var conduitMeters = g("conduitMeters");
+  var fixPoints = g("fixPoints");
+  if (fixPoints !== Math.round(fixPoints)) {
+    fixPoints = Math.round(fixPoints);
+    w.push({ key: "fixPoints", msg: "Puntos de fijación: se redondea a " + fixPoints + "." });
+  }
+
+  /* Número de persianas: multiplica cinta, recogedor, motor y módulo. Mínimo 1. */
+  var wBefore = w.length;
+  var units = g("units");
+  if (units < 1 || units !== Math.round(units)) {
+    units = Math.max(1, Math.round(units));
+    var uMsg = "Número de persianas: valor no válido. Se usa " + units + ".";
+    if (w.length === wBefore) { w.push({ key: "units", msg: uMsg }); } else { w[w.length - 1].msg = uMsg; }
+  }
+
+  if (margin > MAX_MARGIN) {
+    w.push({ key: "rateMargin", msg: "Margen sobre venta: máximo " + MAX_MARGIN + " %. Se usa " + MAX_MARGIN + " %." });
+    margin = MAX_MARGIN;
+  }
+
+  var iva = Number(p.iva);
+  if (iva !== 0 && iva !== 10 && iva !== 21) {
+    w.push({ key: "iva", msg: "IVA no válido. Se calcula sin IVA." });
+    iva = 0;
+  }
+
+  var difficulty = Number(p.difficulty);
+  if (!isFinite(difficulty) || difficulty <= 0) {
+    w.push({ key: "difficulty", msg: "Dificultad no válida. Se usa ×1." });
+    difficulty = 1;
+  }
+
+  var wall = (p.wallType === "pladur") ? "pladur" : "brick";
+
+  var mat = 0, hrs = 0, jobs = [];
+  if (p.jobTape === true)        { mat += units * tape;              hrs += units * tTape;   jobs.push("tape"); }
+  if (p.jobCoiler === true)      { mat += units * coiler;            hrs += units * tCoiler; jobs.push("coiler"); }
+  if (p.jobMotor === true)       { mat += units * (motor + support); hrs += units * tMotor;  jobs.push("motor"); }
+  if (p.jobSmartModule === true) { mat += units * smart;             hrs += units * tSmart;  jobs.push("module"); }
+  if (p.jobWiring === true)      {                         hrs += tWiring; jobs.push("wiring"); }
+
+  mat += cableMeters * cableP;
+  hrs += cableMeters * tCable;
+  mat += conduitMeters * conduitP;
+  hrs += conduitMeters * (wall === "brick" ? tConduitBrick : tConduitPladur);
+  mat += fixPoints * (wall === "brick" ? brickFix : pladurFix);
+  hrs += fixPoints * (wall === "brick" ? tFixBrick : tFixPladur);
+
+  var materialCost = round2(mat);
+  var totalHours = round2(hrs * difficulty);
+  var laborCost = round2(totalHours * hourly);
+  var travelCost = round2(travel);
+  var cost = round2(materialCost + laborCost + travelCost);
+
+  var basePrice = round2(cost / (1 - margin / 100));
+  var minApplied = false;
+  if (minimum > 0 && basePrice < minimum) {
+    basePrice = round2(minimum);
+    minApplied = true;
+  }
+  var marginVal = round2(basePrice - cost);
+  var ivaVal = round2(basePrice * iva / 100);
+  var totalPrice = round2(basePrice + ivaVal);
+
+  return {
+    mode: "hours", jobs: jobs, units: units, wall: wall, difficulty: difficulty,
+    cableMeters: cableMeters, conduitMeters: conduitMeters, fixPoints: fixPoints,
+    materialCost: materialCost, totalHours: totalHours, laborCost: laborCost, travelCost: travelCost,
+    cost: cost, marginPct: margin, marginVal: marginVal,
+    minimum: round2(minimum), minApplied: minApplied,
+    basePrice: basePrice, ivaPct: iva, ivaVal: ivaVal, totalPrice: totalPrice,
+    warnings: w
+  };
+}
+
+/*
+  Tarifario:
+    Trabajos  = precio de cada trabajo × cantidad. Si hay varias persianas, cada una de más lleva el descuento
+                (como mucho la mitad del precio). Solo en los trabajos «por persiana».
+    Revisión  = se descuenta (0 €) si hay cualquier otro trabajo.
+    Piezas    = coste de compra × (1 + margen sobre piezas)
+    Extras    = urgencia y fuera de zona
+    Base      = trabajos + piezas + extras. Si es menor que el mínimo por salida, se cobra el mínimo.
+    Total     = Base + IVA
+*/
+function qtyOf(p, key, w, decimal) {
+  var n = parseNum(p[key], key, w);
+  if (!decimal && n !== Math.round(n)) {
+    n = Math.round(n);
+    w.push({ key: key, msg: LABELS[key] + ": se redondea a " + n + "." });
+  }
+  return n;
+}
+
+function calculateTariff(p) {
+  var w = [];
+  function g(key) { return parseNum(p[key], key, w); }
+  var minimum = g("tMin"), markup = g("tMarkup"), disc = g("tDisc"), urgentP = g("tUrgent"), outP = g("tOut");
+  var lines = [], i, j, t, q, price, amount;
+  var jobsTotal = 0, picked = [], desc = [], needsPower = false, askLabel = false;
+  var revisionIdx = -1, otherJobs = false, fromWithoutPart = false, motorJob = false;
+
+  for (i = 0; i < TJOBS.length; i++) {
+    t = TJOBS[i];
+    q = qtyOf(p, "q_" + t.k, w, false);
+    price = g("pr_" + t.k);
+    if (q <= 0) { continue; }
+    if (t.multi && q > 1) {
+      amount = price + (q - 1) * (price - Math.min(disc, price / 2));
+    } else {
+      amount = price * q;
+    }
+    amount = round2(amount);
+    lines.push({ label: t.label + (q > 1 ? " × " + q : ""), amount: amount });
+    jobsTotal += amount;
+    picked.push(t.k);
+    desc.push(t.short + (q > 1 ? " (" + q + ")" : ""));
+    if (t.power) { needsPower = true; }
+    if (t.ask === "label") { askLabel = true; }
+    if (t.from) { fromWithoutPart = true; }
+    if (t.k === "cmotor") { motorJob = true; }
+    if (t.k === "revision") { revisionIdx = lines.length - 1; } else { otherJobs = true; }
+  }
+  if (revisionIdx !== -1 && otherJobs) {
+    jobsTotal -= lines[revisionIdx].amount;
+    lines[revisionIdx] = { label: "Revisión de avería (se descuenta porque arreglas)", amount: 0 };
+  }
+
+  var partsCost = 0, partsSale = 0, motorPart = false;
+  for (j = 0; j < PARTS.length; j++) {
+    var pt = PARTS[j];
+    q = qtyOf(p, "q_" + pt.k, w, pt.dec === true);
+    var cost = g("pc_" + pt.k);
+    if (q <= 0) { continue; }
+    partsCost += q * cost;
+    var sale = round2(q * cost * (1 + markup / 100));
+    partsSale += sale;
+    if (pt.motor) { motorPart = true; }
+    lines.push({ label: pt.label.replace(" · orient.", "") + (q !== 1 ? " × " + String(q).replace(".", ",") + (pt.unit ? " " + pt.unit : "") : ""), amount: sale });
+  }
+  partsCost = round2(partsCost);
+  partsSale = round2(partsSale);
+
+  var extras = 0;
+  if (p.xUrgent === true) { extras += urgentP; lines.push({ label: "Urgencia", amount: round2(urgentP) }); }
+  if (p.xOut === true)    { extras += outP;    lines.push({ label: "Fuera de zona base", amount: round2(outP) }); }
+
+  /* Avisos para que no se te olvide una pieza */
+  if (motorJob && !motorPart) {
+    w.push({ key: "q_cmotor", msg: "Cambiar el motor: falta elegir el motor en «Motor y piezas» (o lo trae el cliente)." });
+  }
+  if (fromWithoutPart && partsSale === 0 && !motorJob) {
+    w.push({ key: "q_" + picked.filter(function (k) { for (var x = 0; x < TJOBS.length; x++) { if (TJOBS[x].k === k) { return TJOBS[x].from === true; } } return false; })[0],
+             msg: "Hay un trabajo «desde» con la pieza aparte y no has añadido ninguna: el total puede subir." });
+  }
+
+  var basePrice = round2(round2(jobsTotal) + partsSale + extras);
+  var minApplied = false;
+  if (minimum > 0 && basePrice < minimum && picked.length > 0) { basePrice = round2(minimum); minApplied = true; }
+
+  var iva = Number(p.iva);
+  if (iva !== 0 && iva !== 10 && iva !== 21) {
+    w.push({ key: "iva", msg: "IVA no válido. Se calcula sin IVA." });
+    iva = 0;
+  }
+  var ivaVal = round2(basePrice * iva / 100);
+  var totalPrice = round2(basePrice + ivaVal);
+
+  return {
+    mode: "tariff", jobs: picked, lines: lines, desc: joinList(desc), needsPower: needsPower, askLabel: askLabel,
+    jobsTotal: round2(jobsTotal), partsCost: partsCost, partsSale: partsSale, extrasTotal: round2(extras),
+    minimum: round2(minimum), minApplied: minApplied, basePrice: basePrice,
+    ivaPct: iva, ivaVal: ivaVal, totalPrice: totalPrice, travelCost: 0, units: 0, warnings: w
+  };
+}
+
+function fmtEur(n) { return n.toFixed(2).replace(".", ",") + " €"; }
+
+function joinList(a) {
+  if (a.length === 0) { return ""; }
+  if (a.length === 1) { return a[0]; }
+  return a.slice(0, a.length - 1).join(", ") + " y " + a[a.length - 1];
+}
+
+/* Nombres sencillos, sin tecnicismos */
+function describeJobs(jobs) {
+  var has = function (k) { return jobs.indexOf(k) !== -1; };
+  var out = [];
+  if (has("tape") && has("coiler")) { out.push("cambio de la cinta y del recogedor de la persiana"); }
+  else if (has("tape"))             { out.push("cambio de la cinta de la persiana"); }
+  else if (has("coiler"))           { out.push("cambio del recogedor de la persiana"); }
+  if (has("motor"))  { out.push("motor nuevo para la persiana"); }
+  if (has("module")) { out.push("manejo de la persiana desde el móvil"); }
+  if (has("wiring")) { out.push("paso del cable de corriente"); }
+  if (out.length === 0) { return "revisión de la persiana"; }
+  return joinList(out);
+}
+
+function greetingFor(hour) {
+  if (hour >= 6 && hour < 14) { return "Hola, buenos días"; }
+  if (hour >= 14 && hour < 21) { return "Hola, buenas tardes"; }
+  return "Hola, buenas noches";
+}
+
+function buildMessages(res, greeting) {
+  var tasks = res.mode === "tariff"
+    ? (res.desc === "" ? "revisión de la persiana" : res.desc)
+    : describeJobs(res.jobs) + (res.units > 1 ? " (" + res.units + " persianas)" : "");
+  var total = fmtEur(res.totalPrice) + (res.ivaPct > 0 ? " (IVA incluido)" : "");
+  var includes = res.travelCost > 0
+    ? "Incluye material, mano de obra y desplazamiento."
+    : "Incluye material y mano de obra.";
+  var needsPower = res.mode === "tariff"
+    ? res.needsPower
+    : (res.jobs.indexOf("motor") !== -1 || res.jobs.indexOf("module") !== -1 || res.jobs.indexOf("wiring") !== -1);
+  var askLabel = res.mode === "tariff" && res.askLabel === true;
+
+  var head = greeting + ".\n\nTe paso el presupuesto.\n\nTrabajo: " + tasks + ".\nTotal: " + total + ".\n" + includes + "\n\n";
+  var warn = "Si al abrir hace falta algo más, te aviso antes de seguir.\n\n";
+
+  var whatsapp = head + warn + "Si te encaja, dime qué día te viene bien.\n\nUn saludo.\n" + PHONE;
+
+  var wallapop = head + warn + "Si te encaja, seguimos por WhatsApp: " + PHONE + ". Por ahí me puedes mandar las fotos.\n\nUn saludo.";
+
+  /* Preguntas: pocas, completas, sin numerar y sin «¿» de apertura */
+  var q = ["Me puedes mandar una foto o un vídeo corto de la persiana y del cajón de arriba?"];
+  if (needsPower) { q.push("Me mandas una foto del enchufe o del interruptor que esté más cerca de la ventana?"); }
+  if (askLabel) { q.push("Me mandas una foto de la etiqueta del motor y del mando, si tiene?"); }
+  q.push("La persiana sube y baja bien o se queda atascada?");
+  var preguntas = greeting + ". Para darte el presupuesto necesito saber:\n\n" + q.join("\n") + "\n\nCon eso te paso el presupuesto. Gracias.";
+
+  return { whatsapp: whatsapp, wallapop: wallapop, preguntas: preguntas };
+}
+
+function buildJson(res, dateStr) {
+  if (res.mode === "tariff") {
+    return JSON.stringify({
+      empresa: "VOLTIO", version: VERSION, fecha: dateStr, modo: "tarifario",
+      trabajo: res.desc === "" ? "revisión de la persiana" : res.desc, trabajos: res.jobs,
+      lineas: res.lines.map(function (l) { return { concepto: l.label, eur: l.amount }; }),
+      desglose_eur: {
+        trabajos: res.jobsTotal, piezas_coste: res.partsCost, piezas_venta: res.partsSale, extras: res.extrasTotal,
+        minimo_salida: res.minimum, minimo_aplicado: res.minApplied, base: res.basePrice,
+        iva_pct: res.ivaPct, iva: res.ivaVal, total: res.totalPrice
+      },
+      avisos: res.warnings.map(function (x) { return x.msg; })
+    }, null, 2);
+  }
+  return JSON.stringify({
+    empresa: "VOLTIO",
+    version: VERSION,
+    fecha: dateStr,
+    trabajo: describeJobs(res.jobs),
+    trabajos: res.jobs,
+    persianas: res.units,
+    condiciones: {
+      pared: res.wall === "brick" ? "ladrillo" : "pladur",
+      dificultad: res.difficulty,
+      metros_cable: res.cableMeters,
+      metros_canaleta: res.conduitMeters,
+      puntos_fijacion: res.fixPoints
+    },
+    desglose_eur: {
+      material: res.materialCost,
+      horas: res.totalHours,
+      mano_obra: res.laborCost,
+      desplazamiento: res.travelCost,
+      coste: res.cost,
+      margen_pct: res.marginPct,
+      margen: res.marginVal,
+      minimo_salida: res.minimum,
+      minimo_aplicado: res.minApplied,
+      base: res.basePrice,
+      iva_pct: res.ivaPct,
+      iva: res.ivaVal,
+      total: res.totalPrice
+    },
+    avisos: res.warnings.map(function (x) { return x.msg; })
+  }, null, 2);
+}
+
+/* ---------------------------------------------------------------------
+   TESTS: 5 casos con valores exactos calculados a mano. Sin DOM.
+   Cada caso parte de TEST_BASE (tarifas fijas escritas aquí, no las de pantalla).
+   --------------------------------------------------------------------- */
+var TEST_BASE = {
+  rateHourly: 38, rateMargin: 25, rateTravel: 0, rateMinimum: 0,
+  rateTape: 9.5, rateCoiler: 14, rateMotor: 58, rateSupport: 12, rateSmartModule: 24,
+  rateCable: 1.65, rateConduit: 2.2, ratePladurFix: 4.5, rateBrickFix: 2.5,
+  timeTape: 0.6, timeCoiler: 0.4, timeMotor: 2, timeSmartModule: 0.75, timeWiring: 0.5,
+  timeCable: 0.12, timeConduitBrick: 0.35, timeConduitPladur: 0.2, timeFixBrick: 0.08, timeFixPladur: 0.05,
+  jobTape: false, jobCoiler: false, jobMotor: false, jobSmartModule: false, jobWiring: false,
+  wallType: "brick", difficulty: 1, units: 1, cableMeters: 0, conduitMeters: 0, fixPoints: 0, iva: 0
+};
+
+function testParams(over) {
+  var p = {}, k;
+  for (k in TEST_BASE) { if (Object.prototype.hasOwnProperty.call(TEST_BASE, k)) { p[k] = TEST_BASE[k]; } }
+  for (k in over) { if (Object.prototype.hasOwnProperty.call(over, k)) { p[k] = over[k]; } }
+  return p;
+}
+
+var TESTS = [
+  {
+    name: "1. Solo cinta, ladrillo, fácil, margen 25 %",
+    /* Material 9,50 | Horas 0,60 | M.O. 0,60×38 = 22,80 | Coste 32,30
+       Precio 32,30 / 0,75 = 43,0667 → 43,07 | Margen 10,77 | Total 43,07 */
+    run: function () {
+      var r = calculateQuote(testParams({ jobTape: true }));
+      return [
+        ["Material", 9.50, r.materialCost], ["Horas", 0.60, r.totalHours], ["Mano de obra", 22.80, r.laborCost],
+        ["Coste", 32.30, r.cost], ["Base", 43.07, r.basePrice], ["Margen €", 10.77, r.marginVal],
+        ["IVA €", 0, r.ivaVal], ["Total", 43.07, r.totalPrice], ["Avisos", 0, r.warnings.length]
+      ];
+    }
+  },
+  {
+    name: "2. Motor en pladur, 3 m cable, 4 puntos, desplazamiento 10 €, IVA 21 %",
+    /* Material 58 + 12 + 3×1,65 (4,95) + 4×4,50 (18,00) = 92,95
+       Horas 2,00 + 3×0,12 (0,36) + 4×0,05 (0,20) = 2,56 | M.O. 2,56×38 = 97,28
+       Coste 92,95 + 97,28 + 10 = 200,23 | Precio 200,23 / 0,75 = 266,9733 → 266,97
+       Margen 66,74 | IVA 21 % = 56,0637 → 56,06 | Total 323,03 */
+    run: function () {
+      var r = calculateQuote(testParams({ jobMotor: true, wallType: "pladur", cableMeters: 3, fixPoints: 4, rateTravel: 10, iva: 21 }));
+      return [
+        ["Material", 92.95, r.materialCost], ["Horas", 2.56, r.totalHours], ["Mano de obra", 97.28, r.laborCost],
+        ["Desplazamiento", 10, r.travelCost], ["Coste", 200.23, r.cost], ["Base", 266.97, r.basePrice],
+        ["Margen €", 66.74, r.marginVal], ["IVA €", 56.06, r.ivaVal], ["Total", 323.03, r.totalPrice]
+      ];
+    }
+  },
+  {
+    name: "3. Un 0 es un 0 (tarifa 0 y margen 0) y margen limitado a 90 %",
+    /* A) Cinta + recogedor, mano de obra 0 €/h, margen 0 %:
+          Material 9,50 + 14,00 = 23,50 | Horas 0,60 + 0,40 = 1,00 | M.O. 0 | Total 23,50 | 0 avisos
+       B) Igual pero margen 95 % → se usa 90 %: 23,50 / 0,10 = 235,00 | 1 aviso */
+    run: function () {
+      var a = calculateQuote(testParams({ jobTape: true, jobCoiler: true, rateHourly: 0, rateMargin: 0 }));
+      var b = calculateQuote(testParams({ jobTape: true, jobCoiler: true, rateHourly: 0, rateMargin: 95 }));
+      return [
+        ["A Material", 23.50, a.materialCost], ["A Horas", 1.00, a.totalHours], ["A Mano de obra", 0, a.laborCost],
+        ["A Margen €", 0, a.marginVal], ["A Total", 23.50, a.totalPrice], ["A Avisos", 0, a.warnings.length],
+        ["B Margen %", 90, b.marginPct], ["B Total", 235.00, b.totalPrice], ["B Avisos", 1, b.warnings.length]
+      ];
+    }
+  },
+  {
+    name: "4. Módulo + 4 m cable + 2 m canaleta + 3 puntos, ladrillo, dificultad ×1,25, IVA 10 %",
+    /* Material 24 + 4×1,65 (6,60) + 2×2,20 (4,40) + 3×2,50 (7,50) = 42,50
+       Horas (0,75 + 4×0,12 + 2×0,35 + 3×0,08) = 2,17 × 1,25 = 2,7125 → 2,71
+       M.O. 2,71×38 = 102,98 | Coste 145,48 | Precio 145,48 / 0,75 = 193,9733 → 193,97
+       Margen 48,49 | IVA 10 % = 19,397 → 19,40 | Total 213,37 */
+    run: function () {
+      var r = calculateQuote(testParams({ jobSmartModule: true, cableMeters: 4, conduitMeters: 2, fixPoints: 3, difficulty: 1.25, iva: 10 }));
+      return [
+        ["Material", 42.50, r.materialCost], ["Horas", 2.71, r.totalHours], ["Mano de obra", 102.98, r.laborCost],
+        ["Coste", 145.48, r.cost], ["Base", 193.97, r.basePrice], ["Margen €", 48.49, r.marginVal],
+        ["IVA €", 19.40, r.ivaVal], ["Total", 213.37, r.totalPrice]
+      ];
+    }
+  },
+  {
+    name: "5. Campo vacío = 0 con aviso, mínimo por salida y reglas de los mensajes",
+    /* Solo cinta, margen vacío (→ 0 % con 1 aviso), desplazamiento 5 €, mínimo 60 €, IVA 21 %:
+       Coste 9,50 + 22,80 + 5 = 37,30 | Precio 37,30 < 60 → base 60,00 (mínimo aplicado)
+       Margen 22,70 | IVA 12,60 | Total 72,60 */
+    run: function () {
+      var r = calculateQuote(testParams({ jobTape: true, rateMargin: "", rateTravel: 5, rateMinimum: 60, iva: 21 }));
+      var m = buildMessages(r, "Hola, buenos días");
+      var wa = "Hola, buenos días.\n\nTe paso el presupuesto.\n\nTrabajo: cambio de la cinta de la persiana.\n" +
+               "Total: 72,60 € (IVA incluido).\nIncluye material, mano de obra y desplazamiento.\n\n" +
+               "Si al abrir hace falta algo más, te aviso antes de seguir.\n\n" +
+               "Si te encaja, dime qué día te viene bien.\n\nUn saludo.\n611 09 42 21";
+      var all = m.whatsapp + m.wallapop + m.preguntas;
+      return [
+        ["Coste", 37.30, r.cost], ["Base", 60.00, r.basePrice], ["Mínimo aplicado", true, r.minApplied],
+        ["Margen €", 22.70, r.marginVal], ["IVA €", 12.60, r.ivaVal], ["Total", 72.60, r.totalPrice],
+        ["Avisos", 1, r.warnings.length],
+        ["WhatsApp texto exacto", true, m.whatsapp === wa],
+        ["WhatsApp acaba en 611 09 42 21 (el de trabajo)", true, m.whatsapp.slice(-12) === "611 09 42 21"],
+        ["Ningún mensaje lleva «¿»", true, all.indexOf("¿") === -1],
+        ["Wallapop lleva el 611 09 42 21", true, m.wallapop.indexOf("611 09 42 21") !== -1],
+        ["Ningún mensaje lleva el 722 (personal)", true, all.indexOf("722") === -1],
+        ["Preguntas sin numerar", true, !/(^|\n)\d+[.)]/.test(m.preguntas)],
+        ["Wallapop dice «presupuesto»", true, m.wallapop.indexOf("presupuesto") !== -1],
+        ["Preguntas piden foto o vídeo corto", true, m.preguntas.indexOf("foto o un vídeo corto") !== -1],
+        ["Preguntas no hablan de metros", true, m.preguntas.toLowerCase().indexOf("metro") === -1]
+      ];
+    }
+  },
+  {
+    name: "6. Tres persianas: cinta + recogedor en cada una",
+    /* Material 3 × (9,50 + 14,00) = 70,50 | Horas 3 × 1,00 = 3,00 | M.O. 114,00 | Coste 184,50
+       Precio 184,50 / 0,75 = 246,00 | Margen 61,50
+       Con el número de persianas vacío se usa 1, con 1 aviso: 61,50 / 0,75 = 82,00 */
+    run: function () {
+      var r = calculateQuote(testParams({ jobTape: true, jobCoiler: true, units: 3 }));
+      var m = buildMessages(r, "Hola, buenos días");
+      var e = calculateQuote(testParams({ jobTape: true, jobCoiler: true, units: "" }));
+      return [
+        ["Material", 70.50, r.materialCost], ["Horas", 3.00, r.totalHours], ["Mano de obra", 114.00, r.laborCost],
+        ["Coste", 184.50, r.cost], ["Margen €", 61.50, r.marginVal], ["Total", 246.00, r.totalPrice], ["Avisos", 0, r.warnings.length],
+        ["Mensaje dice «(3 persianas)»", true, m.whatsapp.indexOf("Trabajo: cambio de la cinta y del recogedor de la persiana (3 persianas).") !== -1],
+        ["Vacío: persianas usadas", 1, e.units], ["Vacío: total", 82.00, e.totalPrice], ["Vacío: avisos", 1, e.warnings.length]
+      ];
+    }
+  }
+];
+
+/* Tarifario: tarifas fijas escritas aquí (no las de pantalla) */
+var TEST_T = {
+  tMin: 45, tMarkup: 15, tDisc: 20, tUrgent: 12, tOut: 15,
+  iva: 0, xUrgent: false, xOut: false
+};
+(function () {
+  for (var i = 0; i < TJOBS.length; i++) { TEST_T["pr_" + TJOBS[i].k] = TJOBS[i].price; TEST_T["q_" + TJOBS[i].k] = 0; }
+  for (var j = 0; j < PARTS.length; j++) { TEST_T["pc_" + PARTS[j].k] = PARTS[j].cost; TEST_T["q_" + PARTS[j].k] = 0; }
+})();
+function tariffParams(over) {
+  var p = {}, k;
+  for (k in TEST_T) { if (Object.prototype.hasOwnProperty.call(TEST_T, k)) { p[k] = TEST_T[k]; } }
+  for (k in over) { if (Object.prototype.hasOwnProperty.call(over, k)) { p[k] = over[k]; } }
+  return p;
+}
+
+TESTS.push({
+  name: "7. Tarifario: cambiar cinta + cambiar motor + kit LID 20 N·m",
+  /* Trabajos 45 + 115 = 160 | Pieza 49 × 1,15 = 56,35 | Base 216,35 */
+  run: function () {
+    var r = calculateTariff(tariffParams({ q_cinta: 1, q_cmotor: 1, q_mLid20: 1 }));
+    return [["Trabajos", 160, r.jobsTotal], ["Pieza (venta)", 56.35, r.partsSale], ["Pieza (coste)", 49, r.partsCost],
+            ["Base", 216.35, r.basePrice], ["Total", 216.35, r.totalPrice], ["Avisos", 0, r.warnings.length]];
+  }
+});
+TESTS.push({
+  name: "8. Tarifario: motorizar 3 persianas (180 + 160 + 160) + urgencia, IVA 21 %",
+  /* 180 + 2 × (180 − 20) = 500 | + urgencia 12 = 512 | IVA 107,52 | Total 619,52 */
+  run: function () {
+    var r = calculateTariff(tariffParams({ q_motorizar: 3, xUrgent: true, iva: 21 }));
+    return [["Trabajos", 500, r.jobsTotal], ["Extras", 12, r.extrasTotal], ["Base", 512, r.basePrice],
+            ["IVA €", 107.52, r.ivaVal], ["Total", 619.52, r.totalPrice]];
+  }
+});
+TESTS.push({
+  name: "9. Tarifario: la revisión se descuenta si arreglas (eje 70 + eje 2 m 9,29 × 1,15)",
+  /* Revisión 50 → 0 | Eje 70 | Pieza 9,29 × 1,15 = 10,6835 → 10,68 | Base 80,68 */
+  run: function () {
+    var r = calculateTariff(tariffParams({ q_revision: 1, q_eje: 1, q_ejeP: 1 }));
+    var solo = calculateTariff(tariffParams({ q_revision: 1 }));
+    return [["Trabajos", 70, r.jobsTotal], ["Pieza (venta)", 10.68, r.partsSale], ["Base", 80.68, r.basePrice],
+            ["Revisión sola cobra", 50, solo.basePrice]];
+  }
+});
+TESTS.push({
+  name: "10. Tarifario: mínimo por salida, cable por metros y aviso si falta el motor",
+  /* A) cinta 45 con mínimo 60 → 60, IVA 10 % = 6 → 66
+     B) cinta 45 + 4,5 m de cable: 4,5 × 1,65 × 1,15 = 8,53875 → 8,54 | Base 53,54
+     C) cambiar motor sin elegir motor → 1 aviso */
+  run: function () {
+    var a = calculateTariff(tariffParams({ q_cinta: 1, tMin: 60, iva: 10 }));
+    var b = calculateTariff(tariffParams({ q_cinta: 1, q_cableP: 4.5 }));
+    var c = calculateTariff(tariffParams({ q_cmotor: 1 }));
+    var d = calculateTariff(tariffParams({}));
+    return [["A Base (mínimo)", 60, a.basePrice], ["A Mínimo aplicado", true, a.minApplied], ["A Total", 66, a.totalPrice],
+            ["B Cable (venta)", 8.54, b.partsSale], ["B Base", 53.54, b.basePrice],
+            ["C Avisos (falta motor)", 1, c.warnings.length],
+            ["D Sin nada: total", 0, d.totalPrice]];
+  }
+});
+TESTS.push({
+  name: "11. Mensajes del tarifario: cambio de motor pide etiqueta y foto del enchufe",
+  run: function () {
+    var r = calculateTariff(tariffParams({ q_cmotor: 2, q_mLid20: 2 }));
+    var m = buildMessages(r, "Hola, buenas tardes");
+    var all = m.whatsapp + m.wallapop + m.preguntas;
+    return [["Dos motores: 2 × 115 − descuento", 210, r.jobsTotal],
+            ["Mensaje dice el trabajo", true, m.whatsapp.indexOf("Trabajo: cambio del motor de la persiana (2).") !== -1],
+            ["Pregunta por la etiqueta del motor", true, m.preguntas.indexOf("etiqueta del motor") !== -1],
+            ["Pregunta por el enchufe", true, m.preguntas.indexOf("enchufe") !== -1],
+            ["Ningún mensaje lleva «¿»", true, all.indexOf("¿") === -1],
+            ["El mensaje no cuenta el diagnóstico", true, all.toLowerCase().indexOf("condensador") === -1]];
+  }
+});
+
+function sameValue(expected, got) {
+  if (typeof expected === "number" && typeof got === "number") {
+    return Math.round(expected * 100) === Math.round(got * 100);   /* igualdad exacta al céntimo */
+  }
+  return expected === got;
+}
+
+function runTests() {
+  var out = [];
+  for (var i = 0; i < TESTS.length; i++) {
+    var rows = TESTS[i].run(), checks = [], pass = true;
+    for (var j = 0; j < rows.length; j++) {
+      var ok = sameValue(rows[j][1], rows[j][2]);
+      if (!ok) { pass = false; }
+      checks.push({ label: rows[j][0], expected: rows[j][1], got: rows[j][2], ok: ok });
+    }
+    out.push({ name: TESTS[i].name, pass: pass, checks: checks });
+  }
+  return out;
+}
+
+/* =====================================================================
+   INTERFAZ (solo en navegador)
+   ===================================================================== */
+function initUI() {
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+  function show(n) { return String(n).replace(".", ","); }
+
+  var state = { mode: "tariff", wallType: "brick", difficulty: 1, iva: 0, tab: "whatsapp" };
+  var texts = { whatsapp: "", wallapop: "", preguntas: "", json: "" };
+  var HINTS = {
+    whatsapp: "Acaba con tu teléfono. Listo para pegar.",
+    wallapop: "Con tu teléfono de trabajo. Las fotos se piden por WhatsApp.",
+    preguntas: "Un solo bloque. Pide fotos o vídeo, nunca metros. Úsalo por WhatsApp (en Wallapop no se pueden mandar fotos).",
+    json: "Desglose completo para Notion o registros."
+  };
+
+  /* --- localStorage con try/catch --- */
+  function loadSaved() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw === null) { return null; }
+      var obj = JSON.parse(raw);
+      return (obj !== null && typeof obj === "object") ? obj : null;
+    } catch (e) { storageFailed(); return null; }
+  }
+  function saveRates() {
+    var obj = { iva: state.iva };
+    for (var i = 0; i < FIELDS.length; i++) { obj[FIELDS[i].key] = $(FIELDS[i].key).value; }
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)); }
+    catch (e) { storageFailed(); }
+  }
+  function clearSaved() {
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { storageFailed(); }
+  }
+  function storageFailed() {
+    $("storageNote").textContent = "Este navegador no deja guardar las tarifas. Se pierden al cerrar.";
+  }
+
+  /* --- Pintar campos de tarifas --- */
+  var saved = loadSaved();
+  var boxes = { general: $("ratesGeneral"), material: $("ratesMaterial"), time: $("ratesTime"),
+                tgen: $("ratesTGen"), tjobs: $("ratesTJobs"), parts: $("ratesParts") };
+  var html = { general: "", material: "", time: "", tgen: "", tjobs: "", parts: "" };
+  for (var i = 0; i < FIELDS.length; i++) {
+    var f = FIELDS[i];
+    var val = show(f.def);
+    if (saved !== null && Object.prototype.hasOwnProperty.call(saved, f.key) && typeof saved[f.key] === "string") { val = saved[f.key]; }
+    html[f.group] += '<div class="field"><label for="' + f.key + '">' + esc(f.label) + '</label><div class="row">' +
+      '<input type="text" inputmode="decimal" autocomplete="off" id="' + f.key + '" value="' + esc(val) + '">' +
+      '<span class="unit">' + esc(f.unit) + '</span></div></div>';
+  }
+  boxes.general.innerHTML = html.general;
+  boxes.material.innerHTML = html.material;
+  boxes.time.innerHTML = html.time;
+  boxes.tgen.innerHTML = html.tgen;
+  boxes.tjobs.innerHTML = html.tjobs;
+  boxes.parts.innerHTML = html.parts;
+
+  /* --- Filas del tarifario y de las piezas --- */
+  function qtyRow(k, label, note, dec, tagId) {
+    var st = dec ? "0.5" : "1";
+    return '<div class="trow"><div class="tname"><b>' + esc(label) + '</b>' + (note ? '<small>' + esc(note) + '</small>' : '') + '</div>' +
+      '<span class="tprice" id="' + tagId + '"></span>' +
+      '<div class="qty"><button type="button" class="step" data-for="q_' + k + '" data-step="-' + st + '" data-min="0" aria-label="Menos: ' + esc(label) + '">−</button>' +
+      '<input type="text" class="qin" inputmode="decimal" autocomplete="off" id="q_' + k + '" value="0" aria-label="Cantidad: ' + esc(label) + '">' +
+      '<button type="button" class="step" data-for="q_' + k + '" data-step="' + st + '" data-min="0" aria-label="Más: ' + esc(label) + '">+</button></div></div>';
+  }
+  var th = "";
+  for (var ti = 0; ti < TJOBS.length; ti++) { th += qtyRow(TJOBS[ti].k, TJOBS[ti].label, TJOBS[ti].note, false, "pt_" + TJOBS[ti].k); }
+  $("tRows").innerHTML = th;
+  var ph = "", lastG = "";
+  for (var pi = 0; pi < PARTS.length; pi++) {
+    if (PARTS[pi].g !== lastG) { lastG = PARTS[pi].g; ph += '<div class="sub">' + esc(lastG) + '</div>'; }
+    ph += qtyRow(PARTS[pi].k, PARTS[pi].label, PARTS[pi].unit ? "metros" : "", PARTS[pi].dec === true, "pt_" + PARTS[pi].k);
+  }
+  $("pRows").innerHTML = ph;
+  if (saved !== null && (saved.iva === 0 || saved.iva === 10 || saved.iva === 21)) { state.iva = saved.iva; }
+
+  /* --- Recoger datos --- */
+  function getParams() {
+    var p = {
+      jobTape: $("jobTape").checked, jobCoiler: $("jobCoiler").checked, jobMotor: $("jobMotor").checked,
+      jobSmartModule: $("jobSmartModule").checked, jobWiring: $("jobWiring").checked,
+      wallType: state.wallType, difficulty: state.difficulty, iva: state.iva,
+      units: $("units").value, cableMeters: $("cableMeters").value, conduitMeters: $("conduitMeters").value, fixPoints: $("fixPoints").value
+    };
+    for (var i = 0; i < FIELDS.length; i++) { p[FIELDS[i].key] = $(FIELDS[i].key).value; }
+    for (var a = 0; a < TJOBS.length; a++) { p["q_" + TJOBS[a].k] = $("q_" + TJOBS[a].k).value; }
+    for (var b = 0; b < PARTS.length; b++) { p["q_" + PARTS[b].k] = $("q_" + PARTS[b].k).value; }
+    p.xUrgent = $("xUrgent").checked; p.xOut = $("xOut").checked;
+    return p;
+  }
+
+  function line(label, value, cls) {
+    return '<li' + (cls ? ' class="' + cls + '"' : '') + '><span>' + esc(label) + '</span><b>' + esc(value) + '</b></li>';
+  }
+
+  function update() {
+    var tariff = state.mode === "tariff";
+    $("boxTariff").hidden = !tariff;
+    $("boxHours").hidden = tariff;
+    var params = getParams();
+    var res = tariff ? calculateTariff(params) : calculateQuote(params);
+    if (tariff) {
+      var num = function (v) { var n = Number(String(v).trim().replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
+      for (var a = 0; a < TJOBS.length; a++) { $("pt_" + TJOBS[a].k).textContent = fmtEur(num(params["pr_" + TJOBS[a].k])); }
+      for (var b = 0; b < PARTS.length; b++) {
+        $("pt_" + PARTS[b].k).textContent = fmtEur(num(params["pc_" + PARTS[b].k]) * (1 + num(params.tMarkup) / 100)) + (PARTS[b].unit ? "/m" : "");
+      }
+    }
+
+    $("outTotal").textContent = fmtEur(res.totalPrice);
+    $("headTotal").textContent = fmtEur(res.totalPrice);
+
+    var h = "";
+    if (tariff) {
+      for (var li = 0; li < res.lines.length; li++) { h += line(res.lines[li].label, fmtEur(res.lines[li].amount)); }
+      if (res.lines.length === 0) { h += line("Elige un trabajo arriba", "–"); }
+      h += line("Base sin IVA", fmtEur(res.basePrice), "strong");
+      h += line("IVA " + res.ivaPct + " %", fmtEur(res.ivaVal));
+      h += line("Total", fmtEur(res.totalPrice), "strong");
+      if (res.partsCost > 0) { h += line("Tu coste de piezas (para ti)", fmtEur(res.partsCost), "good"); }
+    } else {
+      h += line("Material", fmtEur(res.materialCost));
+      h += line("Tiempo", res.totalHours.toFixed(2).replace(".", ",") + " h");
+      h += line("Mano de obra", fmtEur(res.laborCost));
+      h += line("Desplazamiento", fmtEur(res.travelCost));
+      h += line("Coste", fmtEur(res.cost), "strong");
+      var realPct = res.basePrice > 0 ? (res.marginVal / res.basePrice * 100) : 0;
+      h += line("Margen (" + realPct.toFixed(1).replace(".", ",") + " % del precio)", fmtEur(res.marginVal), "good");
+      h += line("Base sin IVA", fmtEur(res.basePrice), "strong");
+      h += line("IVA " + res.ivaPct + " %", fmtEur(res.ivaVal));
+      h += line("Total", fmtEur(res.totalPrice), "strong");
+    }
+    $("outLines").innerHTML = h;
+
+    var mn = $("minNotice");
+    if (res.minApplied) {
+      mn.textContent = "Se aplica el mínimo por salida: " + fmtEur(res.minimum) + " (sin IVA).";
+      mn.hidden = false;
+    } else { mn.hidden = true; }
+
+    /* Avisos y campos marcados */
+    var inputs = document.querySelectorAll(".field input, .qin");
+    for (var i = 0; i < inputs.length; i++) { inputs[i].classList.remove("bad"); }
+    var wb = $("warnBox");
+    if (res.warnings.length > 0) {
+      var wl = "<b>Aviso</b><ul>";
+      for (var j = 0; j < res.warnings.length; j++) {
+        wl += "<li>" + esc(res.warnings[j].msg) + "</li>";
+        var el = $(res.warnings[j].key);
+        if (el) { el.classList.add("bad"); }
+      }
+      wb.innerHTML = wl + "</ul>";
+      wb.hidden = false;
+    } else { wb.hidden = true; }
+
+    var now = new Date();
+    var m = buildMessages(res, greetingFor(now.getHours()));
+    texts.whatsapp = m.whatsapp;
+    texts.wallapop = m.wallapop;
+    texts.preguntas = m.preguntas;
+    var mm = now.getMonth() + 1, dd = now.getDate();
+    texts.json = buildJson(res, now.getFullYear() + "-" + (mm < 10 ? "0" : "") + mm + "-" + (dd < 10 ? "0" : "") + dd);
+    showTab();
+  }
+
+  function showTab() {
+    var btns = $("tabs").querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute("aria-selected", btns[i].getAttribute("data-tab") === state.tab ? "true" : "false");
+    }
+    var ta = $("outText");
+    ta.value = texts[state.tab];
+    ta.className = state.tab === "json" ? "mono" : "";
+    ta.style.height = "auto";
+    ta.style.height = (ta.scrollHeight + 4) + "px";   /* el mensaje se ve entero, sin scroll interno */
+    $("tabHint").textContent = HINTS[state.tab];
+  }
+
+  /* --- Botones de opciones --- */
+  function bindSeg(id, stateKey, isNumber, isRate) {
+    var box = $(id);
+    function paint() {
+      var b = box.querySelectorAll("button");
+      for (var i = 0; i < b.length; i++) {
+        var v = isNumber ? Number(b[i].getAttribute("data-val")) : b[i].getAttribute("data-val");
+        b[i].setAttribute("aria-pressed", v === state[stateKey] ? "true" : "false");
+      }
+    }
+    box.addEventListener("click", function (ev) {
+      var t = ev.target;
+      if (!t || t.tagName !== "BUTTON") { return; }
+      state[stateKey] = isNumber ? Number(t.getAttribute("data-val")) : t.getAttribute("data-val");
+      paint();
+      if (isRate) { saveRates(); }
+      update();
+    });
+    paint();
+    return paint;
+  }
+  var paintWall = bindSeg("segWall", "wallType", false, false);
+  var paintDiff = bindSeg("segDiff", "difficulty", true, false);
+  var paintIva = bindSeg("segIva", "iva", true, true);
+  bindSeg("segMode", "mode", false, false);
+
+  /* --- Botones + y − --- */
+  var steps = document.querySelectorAll(".step");
+  for (var s = 0; s < steps.length; s++) {
+    steps[s].addEventListener("click", function () {
+      var input = $(this.getAttribute("data-for"));
+      var cur = Number(String(input.value).trim().replace(",", "."));
+      if (!isFinite(cur)) { cur = 0; }
+      var min = this.hasAttribute("data-min") ? Number(this.getAttribute("data-min")) : 0;
+      var next = Math.max(min, round2(cur + Number(this.getAttribute("data-step"))));
+      input.value = show(next);
+      update();
+    });
+  }
+
+  /* --- Cambios en campos --- */
+  document.addEventListener("input", function (ev) {
+    var t = ev.target;
+    if (!t || t.tagName !== "INPUT") { return; }
+    if (Object.prototype.hasOwnProperty.call(DEFAULTS, t.id)) { saveRates(); }
+    update();
+  });
+  document.addEventListener("change", function (ev) {
+    if (ev.target && ev.target.type === "checkbox") { update(); }
+  });
+
+  /* --- Pestañas --- */
+  $("tabs").addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t || t.tagName !== "BUTTON") { return; }
+    state.tab = t.getAttribute("data-tab");
+    showTab();
+  });
+
+  /* --- Copiar: navigator.clipboard con respaldo a execCommand --- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    if (toastTimer !== null) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 1800);
+  }
+  function copyFallback() {
+    var ta = $("outText"), ok = false;
+    try {
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      ok = document.execCommand("copy");
+    } catch (e) { ok = false; }
+    try { window.getSelection().removeAllRanges(); ta.blur(); } catch (e2) { /* sin selección */ }
+    toast(ok ? "Copiado" : "No se pudo copiar. Mantén pulsado el texto y copia a mano.");
+  }
+  $("btnCopy").addEventListener("click", function () {
+    var text = $("outText").value;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(function () { toast("Copiado"); }, copyFallback);
+        return;
+      }
+    } catch (e) { /* pasa al respaldo */ }
+    copyFallback();
+  });
+
+  /* --- Compartir con la hoja del móvil (solo si el navegador la tiene) --- */
+  if (typeof navigator.share === "function") {
+    $("btnShare").hidden = false;
+    $("btnShare").addEventListener("click", function () {
+      try {
+        var pr = navigator.share({ text: $("outText").value });
+        if (pr && typeof pr.then === "function") { pr.then(function () {}, function () {}); }
+      } catch (e) { toast("No se pudo compartir. Usa Copiar."); }
+    });
+  }
+
+  /* --- Nuevo cliente: limpia el trabajo, NO toca tarifas ni IVA guardados --- */
+  $("btnNew").addEventListener("click", function () {
+    var ids = ["jobTape", "jobCoiler", "jobMotor", "jobSmartModule", "jobWiring"];
+    for (var i = 0; i < ids.length; i++) { $(ids[i]).checked = false; }
+    $("units").value = "1"; $("cableMeters").value = "0"; $("conduitMeters").value = "0"; $("fixPoints").value = "0";
+    for (var a = 0; a < TJOBS.length; a++) { $("q_" + TJOBS[a].k).value = "0"; }
+    for (var b = 0; b < PARTS.length; b++) { $("q_" + PARTS[b].k).value = "0"; }
+    $("xUrgent").checked = false; $("xOut").checked = false;
+    state.wallType = "brick"; state.difficulty = 1; state.tab = "whatsapp";
+    paintWall(); paintDiff();
+    update();
+    toast("Formulario limpio. Tarifas sin tocar.");
+  });
+
+  /* --- Restablecer tarifas (dos toques, sin diálogos del navegador) --- */
+  var resetArmed = false, resetTimer = null;
+  $("btnReset").addEventListener("click", function () {
+    var btn = this;
+    if (!resetArmed) {
+      resetArmed = true;
+      btn.textContent = "Pulsa otra vez para confirmar";
+      resetTimer = setTimeout(function () { resetArmed = false; btn.textContent = "Restablecer tarifas"; }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.textContent = "Restablecer tarifas";
+    for (var i = 0; i < FIELDS.length; i++) { $(FIELDS[i].key).value = show(FIELDS[i].def); }
+    state.iva = 0;
+    paintIva();
+    clearSaved();
+    update();
+    toast("Tarifas restablecidas");
+  });
+
+  /* --- Tests en pantalla --- */
+  function renderTests() {
+    var results = runTests(), passed = 0, h = "";
+    for (var i = 0; i < results.length; i++) {
+      var r = results[i];
+      if (r.pass) { passed++; }
+      h += '<div class="test ' + (r.pass ? "pass" : "fail") + '"><h3>' + (r.pass ? "✓ " : "✗ ") + esc(r.name) + '</h3>' +
+           '<table><tr><th>Dato</th><th>Esperado</th><th>Obtenido</th></tr>';
+      for (var j = 0; j < r.checks.length; j++) {
+        var c = r.checks[j];
+        var e = typeof c.expected === "number" ? c.expected.toFixed(2) : String(c.expected);
+        var g = typeof c.got === "number" ? c.got.toFixed(2) : String(c.got);
+        h += "<tr><td>" + esc(c.label) + "</td><td>" + esc(e) + '</td><td class="' + (c.ok ? "okc" : "ko") + '">' + esc(g) + "</td></tr>";
+      }
+      h += "</table></div>";
+    }
+    $("testList").innerHTML = h;
+    $("testTitle").textContent = "Tests (" + results.length + ")";
+    var badge = $("testBadge");
+    badge.textContent = passed + "/" + results.length + " superados";
+    badge.className = passed === results.length ? "badge" : "badge fail";
+    return passed;
+  }
+  $("btnTests").addEventListener("click", function () {
+    var n = renderTests();
+    toast("Tests: " + n + "/" + TESTS.length + " superados");
+  });
+
+  /* --- Arranque --- */
+  $("jobTape").checked = true;
+  $("q_cinta").value = "1";
+  update();
+  renderTests();
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", initUI); }
+  else { initUI(); }
+}
+</script>
+</body>
+</html>
