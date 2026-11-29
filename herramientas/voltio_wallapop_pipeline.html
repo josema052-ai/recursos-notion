@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>VOLTIO - Banco de pruebas Wallapop a Notion</title>
+<style>
+  :root {
+    --bg: #0b1220; --card: #131c2e; --card2: #0e1626; --line: #26324a; --txt: #e8edf7; --mut: #94a1ba;
+    --acc: #f5a623; --acc-soft: rgba(245, 166, 35, .14); --ok: #34d399; --ok-soft: rgba(52, 211, 153, .12);
+    --bad: #f87171; --bad-soft: rgba(248, 113, 113, .13); --blue: #38bdf8; --blue-soft: rgba(56, 189, 248, .13);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt); font-size: 16px; line-height: 1.4; padding-bottom: 80px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 20; background: rgba(11, 18, 32, .96); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .bar { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--acc); color: #111; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; flex: none; }
+  .bar h1 { margin: 0; font-size: 16px; }
+  .bar p { margin: 0; font-size: 12px; color: var(--mut); }
+
+  main { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  main > * { min-width: 0; }
+  .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; }
+  .headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .headrow h2 { margin: 0; }
+  .sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 14px 0 8px; }
+  .hint { font-size: 13px; color: var(--mut); margin: 6px 0 0; }
+
+  label.lbl { display: block; font-size: 12px; color: var(--mut); margin: 10px 0 4px; }
+  input[type=text], textarea, select {
+    width: 100%; min-width: 0; background: #0a101c; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 16px;
+  }
+  input[type=text], select { min-height: 46px; }
+  textarea { min-height: 120px; resize: vertical; line-height: 1.45; }
+  input:focus, textarea:focus, select:focus { border-color: var(--acc); outline: none; }
+  textarea.out { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; color: #a7f3d0; resize: none; }
+
+  .btn { min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-weight: 800; font-size: 15px; }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: #111; }
+  .btn.small { min-height: 44px; font-size: 13px; padding: 6px 10px; }
+  .btn:active { transform: scale(.98); }
+  .row2 { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 520px) { .row3 { grid-template-columns: 1fr 1fr 1fr; } }
+  .samples { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .samples button { min-height: 52px; text-align: left; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); font-size: 13px; font-weight: 700; color: var(--txt); }
+  .samples button small { display: block; font-weight: 400; color: var(--mut); font-size: 11px; }
+  .samples button[aria-pressed="true"] { border-color: var(--acc); background: var(--acc-soft); }
+
+  .res { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 9px 10px; min-width: 0; }
+  .chip span { display: block; font-size: 11px; text-transform: uppercase; color: var(--mut); }
+  .chip b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+  .chip small { display: block; font-size: 12px; color: var(--mut); overflow-wrap: anywhere; }
+  .chip.urgent { border-color: var(--bad); background: var(--bad-soft); }
+  .chip.urgent b { color: var(--bad); }
+  .chip.good { border-color: rgba(52, 211, 153, .5); background: var(--ok-soft); }
+  .chip.warn { border-color: var(--acc); background: var(--acc-soft); }
+  .chip.wide { grid-column: 1 / -1; }
+  .why { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--mut); }
+  .why b { color: var(--txt); }
+
+  .tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+  .tabs button { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 10px; background: var(--card2); border: 1px solid var(--line); color: var(--mut); font-weight: 700; font-size: 14px; }
+  .tabs button[aria-selected="true"] { background: var(--acc); border-color: var(--acc); color: #111; }
+
+  .rx { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; }
+  .rx h3 { margin: 0; font-size: 14px; }
+  .rx p { margin: 4px 0 8px; font-size: 13px; color: var(--mut); }
+  .rx code { display: block; background: #0a101c; border: 1px solid var(--line); border-radius: 8px; padding: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #a7f3d0; overflow-wrap: anywhere; word-break: break-all; }
+  .rx .rxfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--mut); }
+
+  .steps { margin: 0; padding-left: 20px; font-size: 14px; }
+  .steps li { margin-bottom: 8px; }
+  .flag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--acc-soft); color: var(--acc); border: 1px solid var(--acc); }
+  details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-weight: 800; font-size: 15px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: "+"; font-size: 24px; color: var(--acc); width: 28px; text-align: center; }
+  details[open] > summary::after { content: "–"; }
+
+  .badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+  .badge.fail { background: var(--bad-soft); color: var(--bad); }
+  .test { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; background: var(--card2); }
+  .test.pass { border-color: rgba(52, 211, 153, .5); }
+  .test.fail { border-color: rgba(248, 113, 113, .6); }
+  .test > summary { font-size: 14px; min-height: 36px; }
+  .test.pass > summary { color: var(--ok); }
+  .test.fail > summary { color: var(--bad); }
+  .test table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .test th, .test td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .test th { color: var(--mut); font-weight: 600; }
+  .test td.ko { color: var(--bad); font-weight: 800; }
+  .test td.okc { color: var(--ok); }
+
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 90px); opacity: 0; transition: all .25s; background: #1b2740; border: 1px solid var(--acc); padding: 12px 20px; border-radius: 12px; font-weight: 800; z-index: 50; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div class="logo">V</div>
+    <div>
+      <h1>VOLTIO · Wallapop a Notion</h1>
+      <p>Banco de pruebas de regex y payloads · sin conexión</p>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. ENTRADA -->
+  <section class="card">
+    <h2>1. Notificación de Wallapop</h2>
+    <div class="samples" id="samples"></div>
+    <label class="lbl" for="inTitle">Título de la notificación (opcional; suele ser el nombre del usuario)</label>
+    <input type="text" id="inTitle" autocomplete="off" placeholder="Por ejemplo: Laura M.">
+    <label class="lbl" for="inText">Texto de la notificación</label>
+    <textarea id="inText" placeholder="Pega aquí el texto. Por ejemplo: Laura M.: Hola, se me ha roto la cinta de la persiana..."></textarea>
+    <div class="row2">
+      <button type="button" class="btn primary" id="btnAnalyze">Analizar</button>
+      <button type="button" class="btn" id="btnClear">Limpiar</button>
+    </div>
+  </section>
+
+  <!-- 2. RESULTADO -->
+  <section class="card" aria-live="polite">
+    <h2>2. Clasificación</h2>
+    <div class="res" id="resBox"></div>
+    <ul class="why" id="whyBox"></ul>
+  </section>
+
+  <!-- 3. SALIDAS -->
+  <section class="card">
+    <h2>3. Salidas para la integración</h2>
+    <div class="row3">
+      <button type="button" class="btn primary" id="btnCopyRegex">Copiar Regex</button>
+      <button type="button" class="btn primary" id="btnCopyMake">Copiar JSON Make</button>
+      <button type="button" class="btn primary" id="btnCopyNotion">Copiar estructura Notion</button>
+    </div>
+    <div class="sub">Ver</div>
+    <div class="tabs" id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="regex">Regex</button>
+      <button type="button" role="tab" data-tab="make">JSON Make</button>
+      <button type="button" role="tab" data-tab="notion">Notion</button>
+      <button type="button" role="tab" data-tab="macro">Plantilla MacroDroid</button>
+    </div>
+    <div id="panelRegex"></div>
+    <div id="panelText" hidden>
+      <p class="hint" id="textHint"></p>
+      <textarea class="out" id="outText" readonly inputmode="none" spellcheck="false"></textarea>
+    </div>
+  </section>
+
+  <!-- 4. AJUSTES -->
+  <section class="card">
+    <details id="cfgPanel">
+      <summary>Ajustes: municipios y Notion</summary>
+      <label class="lbl" for="cfgZone">Municipios de mi zona (separados por comas). La regex de zona se rehace sola.</label>
+      <textarea id="cfgZone" style="min-height:90px"></textarea>
+      <label class="lbl" for="cfgApi">Versión de la API de Notion</label>
+      <select id="cfgApi">
+        <option value="2025-09-03">2025-09-03 (padre: data_source_id)</option>
+        <option value="2022-06-28">2022-06-28 (padre: database_id)</option>
+      </select>
+      <label class="lbl" for="cfgDb">ID de la base de datos o de la fuente de datos de Notion</label>
+      <input type="text" id="cfgDb" autocomplete="off" placeholder="Pega aquí el ID">
+      <label class="lbl" for="cfgStatus">La propiedad «Estado» en tu base es de tipo</label>
+      <select id="cfgStatus">
+        <option value="status">Estado (status)</option>
+        <option value="select">Selección (select)</option>
+      </select>
+      <div class="row2">
+        <button type="button" class="btn" id="btnSaveCfg">Guardar ajustes</button>
+        <button type="button" class="btn" id="btnResetCfg">Restablecer</button>
+      </div>
+      <p class="hint" id="cfgNote">Se guardan en este móvil.</p>
+    </details>
+  </section>
+
+  <!-- 5. MONTAJE -->
+  <section class="card">
+    <details>
+      <summary>Cómo montarlo: MacroDroid, Make y Notion</summary>
+      <ol class="steps">
+        <li><b>MacroDroid, disparador:</b> «Notificación recibida» de la aplicación Wallapop. No filtres por texto aquí: que pasen todas y filtre Make.</li>
+        <li><b>MacroDroid, acción:</b> «Petición HTTP» de tipo POST a la URL del webhook de Make, con tipo de contenido <b>application/json</b> y el cuerpo de la pestaña «Plantilla MacroDroid». Inserta el título y el texto con el botón «...» de texto mágico. <span class="flag">COMPROBAR NOMBRES</span></li>
+        <li><b>Make, módulo 1:</b> «Webhooks: Custom webhook». Envía una notificación de prueba para que aprenda la estructura.</li>
+        <li><b>Make, nombre y mensaje:</b> «Text parser: Match pattern» con la regex «Nombre y mensaje». Grupo 1 = cliente, grupo 2 = mensaje. Si no encaja, usa el título como cliente y el texto entero como mensaje.</li>
+        <li><b>Make, categoría:</b> un «Router» con 4 rutas en este orden, cada una con el filtro «Coincide con el patrón (sin distinguir mayúsculas)»: Persianas, Redes, Electricidad, Manitas. Añade una ruta de reserva: «Sin clasificar». El orden importa: la primera que encaja gana.</li>
+        <li><b>Make, urgencia:</b> es Urgente si encaja «Urgencia clara», o si encaja «Urgencia con prisa» y NO encaja «Sin prisa».</li>
+        <li><b>Make, zona:</b> si encaja «En zona», municipio = lo capturado. Si no, y encaja «Fuera de zona», municipio = «Fuera de zona». Si no encaja ninguna, o encajan las dos, «A revisar».</li>
+        <li><b>Notion:</b> módulo «Create a Database Item» de Make con las propiedades de la pestaña «Notion», o «Make an API Call» con el JSON entero. Los nombres de las propiedades tienen que ser idénticos a los de tu base.</li>
+      </ol>
+      <p class="hint">Las regex no usan «lookbehind» ni «\b», para que funcionen igual en Make, MacroDroid y JavaScript. Marca siempre «sin distinguir mayúsculas».</p>
+    </details>
+  </section>
+
+  <!-- 6. TESTS -->
+  <section class="card">
+    <div class="headrow">
+      <h2>Tests (6)</h2>
+      <span class="badge" id="testBadge">–</span>
+    </div>
+    <p class="hint">Uno por cada notificación de ejemplo, con sus trampas. No usan la pantalla ni tus ajustes. Toca un test para ver el detalle.</p>
+    <div id="testList"></div>
+    <button type="button" class="btn" id="btnTests" style="width:100%;margin-top:10px">Ejecutar tests otra vez</button>
+  </section>
+
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   1. REGLAS (sin DOM). Las regex que se copian son las mismas que usa el analizador.
+   ===================================================================== */
+var VERSION = "1.0";
+var L = "a-záéíóúüñ0-9";                 /* letras y cifras, para marcar el borde de palabra sin usar \b */
+var PRE = "(?:^|[^" + L + "])";
+var POST = "(?![" + L + "])";
+function word(alt) { return PRE + "(" + alt + ")" + POST; }
+
+var DEFAULT_ZONE = ["Getafe", "Leganés", "Parla", "Pinto", "Fuenlabrada", "Alcorcón", "Villaverde", "Usera", "Illescas"];
+var OUT_ZONE = ["Alcalá de Henares", "Móstoles", "Valdemoro", "Coslada", "Torrejón", "Alcobendas", "San Sebastián de los Reyes", "Aranjuez",
+  "Ciempozuelos", "Navalcarnero", "Arroyomolinos", "Majadahonda", "Las Rozas", "Pozuelo", "Boadilla", "Rivas", "Arganda", "San Fernando",
+  "Tres Cantos", "Colmenar", "Vallecas", "Carabanchel", "Toledo", "Seseña", "Guadalajara", "Humanes", "Griñón", "Móstoles"];
+
+/* Convierte un nombre en un trozo de regex que acepta la palabra con o sin tilde */
+function accentize(name) {
+  var map = { a: "[aá]", "á": "[aá]", e: "[eé]", "é": "[eé]", i: "[ií]", "í": "[ií]", o: "[oó]", "ó": "[oó]", u: "[uúü]", "ú": "[uúü]", "ü": "[uúü]" };
+  var out = "", s = String(name).trim().toLowerCase();
+  for (var i = 0; i < s.length; i++) {
+    var c = s.charAt(i);
+    if (Object.prototype.hasOwnProperty.call(map, c)) { out += map[c]; }
+    else if (/\s/.test(c)) { if (out.slice(-3) !== "\\s+") { out += "\\s+"; } }
+    else if (/[a-zñ0-9]/.test(c)) { out += c; }
+    else { out += "\\" + c; }
+  }
+  return out;
+}
+function cleanList(list) {
+  var out = [], seen = {};
+  for (var i = 0; i < list.length; i++) {
+    var n = String(list[i]).trim(), k = n.toLowerCase();
+    if (n !== "" && !Object.prototype.hasOwnProperty.call(seen, k)) { seen[k] = true; out.push(n); }
+  }
+  return out;
+}
+function plain(n) { return String(n).trim().toLowerCase().replace(/á/g, "a").replace(/é/g, "e").replace(/í/g, "i").replace(/ó/g, "o").replace(/[úü]/g, "u"); }
+/* Municipios de fuera, quitando los que tú hayas metido en tu zona */
+function outList(zoneList) {
+  var mine = {}, z = cleanList(zoneList), i;
+  for (i = 0; i < z.length; i++) { mine[plain(z[i])] = true; }
+  return cleanList(OUT_ZONE).filter(function (n) { return !Object.prototype.hasOwnProperty.call(mine, plain(n)); });
+}
+function listRegex(list) { return word(cleanList(list).map(accentize).join("|")); }
+
+var SALTA = "salt(?:a|an|ando|ado|ó)";
+var LUZ_FUERA = "sin\\s+luz|sin\\s+corriente|se\\s+(?:me\\s+|nos\\s+)?(?:ha\\s+ido|fue)\\s+la\\s+luz";
+
+var CAT = {
+  Persianas: "persianas?|recogedor(?:es)?|motoriz[a-záéíóú]*|lamas",
+  Redes: "rj-?\\s?45|ethernet|cables?\\s+de\\s+red|tomas?\\s+de\\s+red|puntos?\\s+de\\s+red|cableado\\s+(?:de\\s+red|estructurado)|red\\s+(?:local|lan|cableada)|router|switch|wi-?fi|fibra(?:\\s+[oó]ptica)?|cat\\.?\\s?[5-8]e?|latiguillos?|rack",
+  Electricidad: "cuadro\\s+(?:el[eé]ctrico|general|de\\s+(?:la\\s+)?luz|de\\s+mando|de\\s+protecci[oó]n)|diferencial(?:es)?|magnetot[eé]rmicos?|plomos|enchufes?|interruptor(?:es)?|bolet[ií]n(?:es)?|revisi[oó]n\\s+(?:el[eé]ctrica|de\\s+la\\s+instalaci[oó]n)|certificado\\s+(?:el[eé]ctrico|de\\s+instalaci[oó]n)|electricista|electricidad|instalaci[oó]n\\s+el[eé]ctrica|cortocircuito|" + LUZ_FUERA + "|puntos?\\s+de\\s+luz|" + SALTA + "|l[aá]mparas?|focos?|hal[oó]genos?|downlights?|tiras?\\s+led",
+  Manitas: "colgar|cuelgues?|montar|montaje|muebles?|estanter[ií]as?|baldas?|cortinas?|estores?|espejos?|cuadros?|taladr[a-z]*|silicona|grifos?|cisterna|bisagras?|puertas?|cerraduras?|pintar|manitas|soporte\\s+(?:de\\s+|para\\s+)?(?:la\\s+)?(?:tv|tele|televisi[oó]n)|ikea"
+};
+var CAT_ORDER = ["Persianas", "Redes", "Electricidad", "Manitas"];
+var CAT_LABEL = { Persianas: "Persianas", Redes: "Redes/Cableado", Electricidad: "Electricidad", Manitas: "Manitas general" };
+var CAT_HELP = {
+  Persianas: "Habla de persianas, recogedor, lamas o motorizar. Va la primera: si hay persiana, gana aunque mencione un enchufe.",
+  Redes: "Habla de red, RJ45, router, wifi o fibra. Va antes que electricidad para que «toma de red» no caiga en enchufes.",
+  Electricidad: "Cuadro eléctrico, diferencial, enchufe, boletín, sin luz, algo que salta, lámparas. «Cuadro» a secas no cuenta (puede ser un cuadro de pared).",
+  Manitas: "Colgar, montar, muebles, cuadros, espejos, cortinas, grifos, puertas."
+};
+/* Detalle dentro de cada categoría (orden fijo) */
+var DETAIL = {
+  Persianas: [["cinta", "cinta|recogedor(?:es)?"], ["motor", "motor(?:es)?|motoriz[a-záéíóú]*"], ["atasco", "atasc[a-záéíóú]*|atranc[a-záéíóú]*|bloque[a-záéíóú]*|no\\s+(?:sube|baja)|descolgad[a-z]*|se\\s+ha\\s+ca[ií]do"]],
+  Electricidad: [["cuadro", "cuadro|magnetot[eé]rmicos?|plomos"], ["diferencial", "diferencial(?:es)?|" + SALTA], ["enchufe", "enchufes?|interruptor(?:es)?"], ["boletín", "bolet[ií]n(?:es)?|revisi[oó]n|certificado"]]
+};
+
+var URG_HARD = LUZ_FUERA + "|" + SALTA + "|huele\\s+a\\s+quemado|chispas?|chispazo";
+var URG_SOFT = "urgente|urgencia|urge|cuanto\\s+antes|lo\\s+antes\\s+posible|(?:para|necesito|necesitamos|ser|sea|venir|vengas|veng[aá]is|pasar|pasarte|puedes|pod[eé]is)\\s+(?:hoy|ya|ahora)|(?:hoy|ahora|ya)\\s+mismo|hoy\\s+sin\\s+falta";
+var URG_NEG = "sin\\s+prisa|no\\s+(?:me\\s+)?corre\\s+prisa|no\\s+(?:es|hay|tengo|tenemos)\\s+(?:nada\\s+|ninguna\\s+)?(?:urgente|urgencia|prisa)";
+
+var NAME_SRC = "^\\s*(?!(?:hola|buenas|buenos|pregunta|consulta|urgente|nota|oferta|wallapop)[\\s:,.!])([A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_.\\-]{2,}(?:\\s+[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9_.\\-]+){0,3})\\s*:\\s+(\\S[\\s\\S]*)$";
+var PHONE_SRC = "(?:^|[^0-9+])((?:\\+34|0034)?[\\s.\\-]*[6789](?:[\\s.\\-]?[0-9]){8})(?![0-9])";
+
+/* Lista completa de reglas, con explicación, para el panel y para copiar */
+function buildRules(zoneList) {
+  var r = [
+    { id: "nombre", name: "Nombre y mensaje", flags: "i", src: NAME_SRC,
+      help: "Para textos del tipo «Nombre: mensaje». Grupo 1 = nombre (hasta 4 palabras), grupo 2 = mensaje. No toma como nombre «Hola:», «Urgente:» ni «Consulta:»." },
+    { id: "telefono", name: "Teléfono", flags: "", src: PHONE_SRC,
+      help: "Móvil o fijo español de 9 cifras, con o sin +34, espacios, puntos o guiones. Grupo 1 = el número tal como viene." }
+  ];
+  for (var i = 0; i < CAT_ORDER.length; i++) {
+    r.push({ id: "cat_" + CAT_ORDER[i], name: "Categoría " + (i + 1) + ": " + CAT_LABEL[CAT_ORDER[i]], flags: "i", src: word(CAT[CAT_ORDER[i]]), help: CAT_HELP[CAT_ORDER[i]] });
+  }
+  r.push({ id: "zona_in", name: "En zona", flags: "i", src: listRegex(zoneList),
+    help: "Municipios de tu zona, con o sin tilde. Grupo 1 = el municipio. Se rehace sola si cambias la lista en Ajustes." });
+  r.push({ id: "zona_out", name: "Fuera de zona", flags: "i", src: listRegex(outList(zoneList)),
+    help: "Municipios conocidos que no cubres. Si no encaja ni esta ni la anterior, el aviso queda «A revisar»." });
+  r.push({ id: "urg_hard", name: "Urgencia clara", flags: "i", src: word(URG_HARD),
+    help: "Sin luz, sin corriente, se ha ido la luz, algo que salta, huele a quemado, chispas. Siempre es Urgente. No se activa con «resalta» ni «saltamontes»." });
+  r.push({ id: "urg_soft", name: "Urgencia con prisa", flags: "i", src: word(URG_SOFT),
+    help: "Urgente, cuanto antes, «venir hoy», «lo necesito ya», «ahora mismo». «Hoy», «ya» y «ahora» solo cuentan pegados a un verbo de petición: «hoy he visto tu anuncio» no es urgente." });
+  r.push({ id: "urg_neg", name: "Sin prisa (anula la anterior)", flags: "i", src: word(URG_NEG),
+    help: "«Sin prisa», «no corre prisa», «no es urgente». Anula «Urgencia con prisa», pero nunca «Urgencia clara»." });
+  return r;
+}
+
+/* =====================================================================
+   2. ANALIZADOR (sin DOM)
+   ===================================================================== */
+function allMatches(src, text) {
+  var re = new RegExp(src, "gi"), out = [], m, guard = 0;
+  while ((m = re.exec(text)) !== null && guard < 200) {
+    guard++;
+    out.push(String(m[1]).replace(/\s+/g, " ").toLowerCase());
+    re.lastIndex = m.index + m[0].length - 0;
+    if (m[0].length === 0) { re.lastIndex++; }
+  }
+  return out;
+}
+function firstIndex(src, text) {
+  var m = new RegExp(src, "i").exec(text);
+  return m === null ? -1 : m.index;
+}
+function whichTown(list, text) {
+  var clean = cleanList(list), best = null, bestPos = -1;
+  for (var i = 0; i < clean.length; i++) {
+    var pos = firstIndex(word(accentize(clean[i])), text);
+    if (pos !== -1 && (bestPos === -1 || pos < bestPos)) { bestPos = pos; best = clean[i]; }
+  }
+  return best;
+}
+
+function analyze(text, title, zoneList) {
+  var raw = (text === undefined || text === null) ? "" : String(text);
+  var ttl = (title === undefined || title === null) ? "" : String(title).trim();
+  var zone = (zoneList === undefined || zoneList === null) ? DEFAULT_ZONE : zoneList;
+  var why = [];
+
+  /* a) Nombre */
+  var cliente = "Sin nombre", mensaje = raw.trim();
+  var nm = new RegExp(NAME_SRC, "i").exec(raw);
+  if (nm !== null) { cliente = nm[1].trim(); mensaje = nm[2].trim(); why.push(["Nombre", "sacado del texto, antes de los dos puntos"]); }
+  else if (ttl !== "" && !/^wallapop$/i.test(ttl)) { cliente = ttl; why.push(["Nombre", "tomado del título de la notificación"]); }
+  else { why.push(["Nombre", "no viene en el texto"]); }
+
+  /* teléfono */
+  var telefono = "";
+  var pm = new RegExp(PHONE_SRC).exec(mensaje);
+  if (pm !== null) { telefono = pm[1].replace(/\D/g, "").slice(-9); }
+
+  /* b) Categoría: gana la primera que encaja, en orden */
+  var categoria = "Sin clasificar", catKey = null, hits = [];
+  for (var i = 0; i < CAT_ORDER.length; i++) {
+    hits = allMatches(word(CAT[CAT_ORDER[i]]), mensaje);
+    if (hits.length > 0) { catKey = CAT_ORDER[i]; categoria = CAT_LABEL[catKey]; break; }
+  }
+  why.push(["Categoría", catKey === null ? "ninguna palabra clave" : hits.join(", ")]);
+  var detalle = [];
+  if (catKey !== null && Object.prototype.hasOwnProperty.call(DETAIL, catKey)) {
+    for (var d = 0; d < DETAIL[catKey].length; d++) {
+      if (new RegExp(word(DETAIL[catKey][d][1]), "i").test(mensaje)) { detalle.push(DETAIL[catKey][d][0]); }
+    }
+  }
+
+  /* c) Zona */
+  var inTown = whichTown(zone, mensaje), outTown = whichTown(outList(zone), mensaje);
+  var zona, municipio;
+  if (inTown !== null && outTown === null) { zona = "En zona"; municipio = inTown; why.push(["Zona", inTown]); }
+  else if (inTown === null && outTown !== null) { zona = "Fuera de zona"; municipio = "Fuera de zona"; why.push(["Zona", outTown + " no está en tu lista"]); }
+  else if (inTown !== null && outTown !== null) { zona = "A revisar"; municipio = "A revisar"; why.push(["Zona", "menciona " + inTown + " y " + outTown]); }
+  else { zona = "A revisar"; municipio = "A revisar"; why.push(["Zona", "no menciona ningún municipio conocido"]); }
+
+  /* d) Urgencia */
+  var hard = allMatches(word(URG_HARD), mensaje), soft = allMatches(word(URG_SOFT), mensaje), neg = allMatches(word(URG_NEG), mensaje);
+  var urgente = hard.length > 0 || (soft.length > 0 && neg.length === 0);
+  if (hard.length > 0) { why.push(["Urgencia", hard.join(", ")]); }
+  else if (soft.length > 0 && neg.length === 0) { why.push(["Urgencia", soft.join(", ")]); }
+  else if (soft.length > 0) { why.push(["Urgencia", "dice «" + soft.join(", ") + "» pero también «" + neg.join(", ") + "»"]); }
+  else { why.push(["Urgencia", "ninguna palabra de urgencia"]); }
+
+  var lugar = zona === "En zona" ? municipio : (outTown !== null && inTown === null ? outTown + " (fuera de zona)" : "zona a revisar");
+  var titulo = (urgente ? "URGENTE · " : "") + categoria + (detalle.length > 0 ? " (" + detalle.join(" + ") + ")" : "") + " · " + lugar + " · " + cliente;
+
+  return {
+    cliente: cliente, mensaje: mensaje, telefono: telefono,
+    categoria: categoria, detalle: detalle.join(" + "),
+    zona: zona, municipio: municipio, lugarFuera: outTown === null ? "" : outTown,
+    urgencia: urgente ? "Urgente" : "Normal",
+    titulo: titulo, textoOriginal: raw.trim(), why: why
+  };
+}
+
+/* =====================================================================
+   3. GENERADORES DE SALIDA (sin DOM)
+   ===================================================================== */
+function buildMakePayload(text, title, isoDate) {
+  return { origen: "macrodroid", app: "com.wallapop", titulo: title, texto: text, fecha: isoDate };
+}
+function buildMacroTemplate() {
+  return '{\n  "origen": "macrodroid",\n  "app": "com.wallapop",\n  "titulo": "{notification_title}",\n  "texto": "{notification}",\n  "fecha": "{year}-{month_digit}-{dayofmonth}T{hour}:{minute}:{second}"\n}';
+}
+function cut(s, n) { return s.length > n ? s.slice(0, n) : s; }
+function buildNotion(a, isoDate, cfg) {
+  var estado = cfg.statusType === "select" ? { select: { name: "Nuevo lead" } } : { status: { name: "Nuevo lead" } };
+  var id = cfg.dbId === "" ? "PEGA_AQUI_EL_ID" : cfg.dbId;
+  var parent = cfg.api === "2022-06-28" ? { type: "database_id", database_id: id } : { type: "data_source_id", data_source_id: id };
+  return {
+    metodo: "POST",
+    url: "https://api.notion.com/v1/pages",
+    cabeceras: { "Authorization": "Bearer TU_TOKEN_DE_NOTION", "Notion-Version": cfg.api, "Content-Type": "application/json" },
+    cuerpo: {
+      parent: parent,
+      properties: {
+        "Título": { title: [{ text: { content: cut(a.titulo, 2000) } }] },
+        "Cliente": { rich_text: [{ text: { content: cut(a.cliente, 2000) } }] },
+        "Teléfono": { phone_number: a.telefono === "" ? null : a.telefono },
+        "Categoría": { select: { name: a.categoria } },
+        "Municipio": { select: { name: a.municipio } },
+        "Urgencia": { select: { name: a.urgencia } },
+        "Estado": estado,
+        "Fecha": { date: { start: isoDate } },
+        "Texto original": { rich_text: [{ text: { content: cut(a.textoOriginal, 2000) } }] }
+      }
+    }
+  };
+}
+function buildRegexText(rules) {
+  var out = [];
+  for (var i = 0; i < rules.length; i++) {
+    out.push("# " + rules[i].name + (rules[i].flags === "i" ? " (sin distinguir mayúsculas)" : ""));
+    out.push("# " + rules[i].help);
+    out.push(rules[i].src);
+    out.push("");
+  }
+  return out.join("\n");
+}
+
+/* =====================================================================
+   4. EJEMPLOS Y TESTS (sin DOM)
+   ===================================================================== */
+var SAMPLES = [
+  { label: "Cinta en Getafe", sub: "Persianas · normal", title: "",
+    text: "Laura M.: Hola, se me ha roto la cinta de la persiana del salón. Soy de Getafe, cuando puedas me dices presupuesto.",
+    expect: { cliente: "Laura M.", categoria: "Persianas", detalle: "cinta", municipio: "Getafe", zona: "En zona", urgencia: "Normal", telefono: "" } },
+  { label: "Diferencial en Parla", sub: "Electricidad · urgente", title: "",
+    text: "Antonio: URGENTE!! Me salta el diferencial cada vez que enciendo el horno y estamos sin luz en media casa. Vivo en Parla, puedes venir hoy? Mi número es 612 345 678",
+    expect: { cliente: "Antonio", categoria: "Electricidad", detalle: "diferencial", municipio: "Parla", zona: "En zona", urgencia: "Urgente", telefono: "612345678" } },
+  { label: "Motorizar en Leganés", sub: "Persianas · sin prisa", title: "",
+    text: "Sergio_84: Buenas tardes, quería motorizar tres persianas en un piso de Leganes. Hay un enchufe cerca de cada ventana. No corre prisa, es para el mes que viene.",
+    expect: { cliente: "Sergio_84", categoria: "Persianas", detalle: "motor", municipio: "Leganés", zona: "En zona", urgencia: "Normal", telefono: "" } },
+  { label: "Precio sin datos", sub: "Sin clasificar", title: "",
+    text: "Hola: cuánto cobras? Hoy he visto tu anuncio y ya me dirás.",
+    expect: { cliente: "Sin nombre", categoria: "Sin clasificar", detalle: "", municipio: "A revisar", zona: "A revisar", urgencia: "Normal", telefono: "" } },
+  { label: "Cuadros en Alcalá", sub: "Manitas · fuera de zona", title: "",
+    text: "Carmen R.: Necesito colgar dos cuadros y un espejo en el pasillo. Estoy en Alcalá de Henares, vienes hasta aquí?",
+    expect: { cliente: "Carmen R.", categoria: "Manitas general", detalle: "", municipio: "Fuera de zona", zona: "Fuera de zona", urgencia: "Normal", telefono: "" } },
+  { label: "Red en Villaverde", sub: "Redes · con trampas", title: "",
+    text: "Marta: Buenas, necesito dos tomas de red RJ45 del router al despacho, en Villaverde. La luz va bien, es solo el cable de red. Ya tengo el cable comprado.",
+    expect: { cliente: "Marta", categoria: "Redes/Cableado", detalle: "", municipio: "Villaverde", zona: "En zona", urgencia: "Normal", telefono: "" } }
+];
+
+/* Trampas de cada test: [descripción, texto, campo, valor esperado] */
+var TRAPS = [
+  [ ["«cinta de correr» no es persianas", "Pepe: sigue disponible la cinta de correr?", "categoria", "Sin clasificar"],
+    ["GETAFE en mayúsculas", "Ana: persiana atascada en GETAFE", "municipio", "Getafe"],
+    ["atasco se detecta", "Ana: persiana atascada en GETAFE", "detalle", "atasco"] ],
+  [ ["«resalta» no es urgente", "Luis: el enchufe resalta mucho de la pared, en Pinto", "urgencia", "Normal"],
+    ["«saltamontes» no es urgente", "Luis: hay un saltamontes en el enchufe", "urgencia", "Normal"],
+    ["«no es urgente» anula «urgente»", "Luis: cambiar un enchufe, no es urgente", "urgencia", "Normal"],
+    ["«salta» gana aunque diga «sin prisa»", "Luis: salta el diferencial, pero sin prisa", "urgencia", "Urgente"],
+    ["teléfono con +34 y guiones", "Luis: llama al +34 612-345-678", "telefono", "612345678"],
+    ["un precio no es un teléfono", "Luis: me cobraron 600 euros en 2023", "telefono", ""] ],
+  [ ["persiana gana a enchufe", "Eva: persiana con enchufe al lado", "categoria", "Persianas"],
+    ["«lo necesito ya» es urgente", "Eva: motor de persiana roto, lo necesito ya", "urgencia", "Urgente"],
+    ["Leganés con tilde", "Eva: persianas en Leganés", "municipio", "Leganés"] ],
+  [ ["«Urgente:» no es un nombre", "Urgente: se ha ido la luz", "cliente", "Sin nombre"],
+    ["«Urgente: se ha ido la luz» sí es urgente", "Urgente: se ha ido la luz", "urgencia", "Urgente"],
+    ["«a las 10:30» no es un nombre", "Puedo quedar a las 10:30 mañana", "cliente", "Sin nombre"],
+    ["«hoy he visto» no es urgente", "Hoy he visto tu anuncio, ahora te escribo con calma", "urgencia", "Normal"] ],
+  [ ["«cuadro eléctrico» sí es electricidad", "Rosa: revisar el cuadro eléctrico", "categoria", "Electricidad"],
+    ["«pintor» no es Pinto", "Rosa: busco pintor para colgar cuadros", "municipio", "A revisar"],
+    ["dos municipios, uno fuera: a revisar", "Rosa: vivo en Getafe pero el piso es de Móstoles", "municipio", "A revisar"],
+    ["Alcala sin tilde", "Rosa: montar un mueble en alcala de henares", "municipio", "Fuera de zona"] ],
+  [ ["«toma de red» no es enchufe", "Iván: poner una toma de red y un enchufe", "categoria", "Redes/Cableado"],
+    ["«la luz va bien» no es electricidad", "Iván: la luz va bien, gracias", "categoria", "Sin clasificar"],
+    ["«causera» no es Usera", "Iván: wifi en la calle Causera", "municipio", "A revisar"],
+    ["Usera sí", "Iván: wifi flojo en Usera", "municipio", "Usera"] ]
+];
+
+function runTests() {
+  var out = [], fields = ["cliente", "categoria", "detalle", "municipio", "zona", "urgencia", "telefono"];
+  var cfg = { api: "2025-09-03", dbId: "abc", statusType: "status" };
+  for (var i = 0; i < SAMPLES.length; i++) {
+    var checks = [], pass = true, s = SAMPLES[i];
+    function add(label, expected, got) { var ok = expected === got; if (!ok) { pass = false; } checks.push({ label: label, expected: expected, got: got, ok: ok }); }
+    try {
+      var a = analyze(s.text, s.title, DEFAULT_ZONE);
+      for (var f = 0; f < fields.length; f++) { add(fields[f], s.expect[fields[f]], a[fields[f]]); }
+      for (var t = 0; t < TRAPS[i].length; t++) { add("Trampa: " + TRAPS[i][t][0], TRAPS[i][t][3], analyze(TRAPS[i][t][1], "", DEFAULT_ZONE)[TRAPS[i][t][2]]); }
+      /* salidas */
+      var n = buildNotion(a, "2026-11-10T14:00:00+01:00", cfg), p = n.cuerpo.properties;
+      add("Notion: Categoría", s.expect.categoria, p["Categoría"].select.name);
+      add("Notion: Municipio", s.expect.municipio, p["Municipio"].select.name);
+      add("Notion: Urgencia", s.expect.urgencia, p["Urgencia"].select.name);
+      add("Notion: Estado", "Nuevo lead", p["Estado"].status.name);
+      add("Notion: Teléfono", s.expect.telefono === "" ? null : s.expect.telefono, p["Teléfono"].phone_number);
+      add("Notion: Texto original", s.text, p["Texto original"].rich_text[0].text.content);
+      add("JSON Make se puede leer", s.text, JSON.parse(JSON.stringify(buildMakePayload(s.text, s.title, "x"))).texto);
+    } catch (err) { add("Excepción: " + err.message, true, false); }
+    out.push({ name: (i + 1) + ". " + s.label + " (" + s.sub + ")", pass: pass, checks: checks });
+  }
+  /* comprobaciones generales, dentro del test 1 y del 6 */
+  var extra = function (idx, label, expected, got) { var ok = expected === got; if (!ok) { out[idx].pass = false; } out[idx].checks.push({ label: label, expected: expected, got: got, ok: ok }); };
+  extra(0, "Título de Notion", "Persianas (cinta) · Getafe · Laura M.", analyze(SAMPLES[0].text, "", DEFAULT_ZONE).titulo);
+  extra(1, "Título de Notion", "URGENTE · Electricidad (diferencial) · Parla · Antonio", analyze(SAMPLES[1].text, "", DEFAULT_ZONE).titulo);
+  extra(3, "Nombre desde el título de la notificación", "Paco", analyze("Cuánto cobras?", "Paco", DEFAULT_ZONE).cliente);
+  extra(5, "Zona editable: añadir Móstoles a mi lista", "Móstoles", analyze("Iván: wifi en mostoles", "", DEFAULT_ZONE.concat(["Móstoles"])).municipio);
+  extra(5, "Regex de zona con tildes opcionales", true, new RegExp(listRegex(["Leganés"]), "i").test("vivo en LEGANES."));
+  extra(5, "API antigua usa database_id", "abc", buildNotion(analyze("x", "", DEFAULT_ZONE), "x", { api: "2022-06-28", dbId: "abc", statusType: "select" }).cuerpo.parent.database_id);
+  extra(5, "API nueva usa data_source_id", "abc", buildNotion(analyze("x", "", DEFAULT_ZONE), "x", cfg).cuerpo.parent.data_source_id);
+  var noLook = true, rules = buildRules(DEFAULT_ZONE);
+  for (var r = 0; r < rules.length; r++) { if (rules[r].src.indexOf("(?<") !== -1 || rules[r].src.indexOf("\\b") !== -1) { noLook = false; } new RegExp(rules[r].src, rules[r].flags); }
+  extra(5, "Ninguna regex usa lookbehind ni \\b", true, noLook);
+  return out;
+}
+
+/* =====================================================================
+   5. INTERFAZ (solo en navegador)
+   ===================================================================== */
+function initUI() {
+  function $(id) { return document.getElementById(id); }
+  var STORAGE_KEY = "voltio_pipeline_ajustes_v1";
+  var cfg = { zone: DEFAULT_ZONE.slice(), api: "2025-09-03", dbId: "", statusType: "status" };
+  var state = { tab: "regex", sample: -1 };
+  var texts = { regex: "", make: "", notion: "", macro: "" };
+  var HINTS = {
+    make: "Lo que MacroDroid envía al webhook de Make, con la notificación de arriba.",
+    notion: "Llamada para crear la página. En el módulo «Create a Database Item» de Make solo necesitas las propiedades.",
+    macro: "Cuerpo de la petición HTTP en MacroDroid. Los nombres entre llaves son texto mágico: comprueba cada uno con el botón «...» de tu versión."
+  };
+
+  /* --- ajustes en localStorage (con try/catch) --- */
+  function loadCfg() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw === null) { return; }
+      var o = JSON.parse(raw);
+      if (o !== null && typeof o === "object") {
+        if (Array.isArray(o.zone) && cleanList(o.zone).length > 0) { cfg.zone = cleanList(o.zone); }
+        if (o.api === "2022-06-28" || o.api === "2025-09-03") { cfg.api = o.api; }
+        if (typeof o.dbId === "string") { cfg.dbId = o.dbId; }
+        if (o.statusType === "select" || o.statusType === "status") { cfg.statusType = o.statusType; }
+      }
+    } catch (e) { $("cfgNote").textContent = "Este navegador no deja guardar los ajustes."; }
+  }
+  function paintCfg() { $("cfgZone").value = cfg.zone.join(", "); $("cfgApi").value = cfg.api; $("cfgDb").value = cfg.dbId; $("cfgStatus").value = cfg.statusType; }
+  function readCfg() {
+    var z = cleanList($("cfgZone").value.split(/[,\n;]/));
+    cfg.zone = z.length > 0 ? z : DEFAULT_ZONE.slice();
+    cfg.api = $("cfgApi").value; cfg.dbId = $("cfgDb").value.trim(); cfg.statusType = $("cfgStatus").value;
+  }
+
+  /* --- aviso --- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("toast"); el.textContent = msg; el.classList.add("show");
+    if (toastTimer !== null) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 1900);
+  }
+
+  /* --- copiar: navigator.clipboard con respaldo a execCommand --- */
+  function copyFallback(text) {
+    var ok = false, ta = document.createElement("textarea");
+    try {
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch (e) { ok = false; }
+    if (ta.parentNode) { ta.parentNode.removeChild(ta); }
+    toast(ok ? "Copiado" : "No se pudo copiar. Abre la pestaña y copia a mano.");
+  }
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(function () { toast("Copiado"); }, function () { copyFallback(text); });
+        return;
+      }
+    } catch (e) { /* pasa al respaldo */ }
+    copyFallback(text);
+  }
+
+  function isoNow() {
+    var d = new Date(), off = -d.getTimezoneOffset(), sign = off >= 0 ? "+" : "-", a = Math.abs(off);
+    function p(n) { return (n < 10 ? "0" : "") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes()) + ":" + p(d.getSeconds()) + sign + p(Math.floor(a / 60)) + ":" + p(a % 60);
+  }
+
+  function chip(label, value, sub, cls) {
+    var d = document.createElement("div"), s = document.createElement("span"), b = document.createElement("b");
+    d.className = "chip" + (cls ? " " + cls : ""); s.textContent = label; b.textContent = value; d.appendChild(s); d.appendChild(b);
+    if (sub) { var sm = document.createElement("small"); sm.textContent = sub; d.appendChild(sm); }
+    return d;
+  }
+
+  function renderRegex(rules) {
+    var box = $("panelRegex"); box.textContent = "";
+    rules.forEach(function (r) {
+      var d = document.createElement("div"), h = document.createElement("h3"), p = document.createElement("p"), c = document.createElement("code");
+      var foot = document.createElement("div"), fl = document.createElement("span"), b = document.createElement("button");
+      d.className = "rx"; h.textContent = r.name; p.textContent = r.help; c.textContent = r.src;
+      foot.className = "rxfoot"; fl.textContent = r.flags === "i" ? "Marca «sin distinguir mayúsculas»" : "Sin opciones";
+      b.type = "button"; b.className = "btn small"; b.textContent = "Copiar";
+      b.addEventListener("click", function () { copyText(r.src); });
+      foot.appendChild(fl); foot.appendChild(b); d.appendChild(h); d.appendChild(p); d.appendChild(c); d.appendChild(foot); box.appendChild(d);
+    });
+  }
+
+  function showTab() {
+    var btns = $("tabs").querySelectorAll("button");
+    for (var i = 0; i < btns.length; i++) { btns[i].setAttribute("aria-selected", btns[i].getAttribute("data-tab") === state.tab ? "true" : "false"); }
+    var isRegex = state.tab === "regex";
+    $("panelRegex").hidden = !isRegex; $("panelText").hidden = isRegex;
+    if (!isRegex) {
+      var ta = $("outText");
+      $("textHint").textContent = HINTS[state.tab];
+      ta.value = texts[state.tab];
+      ta.style.height = "auto"; ta.style.height = (ta.scrollHeight + 4) + "px";
+    }
+  }
+
+  function update() {
+    var text = $("inText").value, title = $("inTitle").value.trim(), now = isoNow();
+    var a = analyze(text, title, cfg.zone), rules = buildRules(cfg.zone);
+    var box = $("resBox"); box.textContent = "";
+    if (text.trim() === "") {
+      var p = document.createElement("p"); p.className = "hint"; p.style.gridColumn = "1 / -1"; p.textContent = "Pega una notificación o toca un ejemplo.";
+      box.appendChild(p); $("whyBox").textContent = "";
+    } else {
+      box.appendChild(chip("Cliente", a.cliente, a.telefono === "" ? "Sin teléfono" : "Tel. " + a.telefono, ""));
+      box.appendChild(chip("Urgencia", a.urgencia, "", a.urgencia === "Urgente" ? "urgent" : ""));
+      box.appendChild(chip("Categoría", a.categoria, a.detalle === "" ? "" : "Detalle: " + a.detalle, a.categoria === "Sin clasificar" ? "warn" : ""));
+      box.appendChild(chip("Municipio", a.municipio, a.zona === "Fuera de zona" ? a.lugarFuera : a.zona, a.zona === "En zona" ? "good" : "warn"));
+      box.appendChild(chip("Título en Notion", a.titulo, "", "wide"));
+      var why = $("whyBox"); why.textContent = "";
+      a.why.forEach(function (w) { var li = document.createElement("li"), b = document.createElement("b"); b.textContent = w[0] + ": "; li.appendChild(b); li.appendChild(document.createTextNode(w[1])); why.appendChild(li); });
+    }
+    texts.regex = buildRegexText(rules);
+    texts.make = JSON.stringify(buildMakePayload(text.trim(), title, now), null, 2);
+    texts.notion = JSON.stringify(buildNotion(a, now, cfg), null, 2);
+    texts.macro = buildMacroTemplate();
+    renderRegex(rules);
+    showTab();
+    var sb = $("samples").querySelectorAll("button");
+    for (var i = 0; i < sb.length; i++) { sb[i].setAttribute("aria-pressed", i === state.sample ? "true" : "false"); }
+  }
+
+  /* --- ejemplos --- */
+  SAMPLES.forEach(function (s, i) {
+    var b = document.createElement("button"), sm = document.createElement("small");
+    b.type = "button"; b.textContent = (i + 1) + ". " + s.label; sm.textContent = s.sub; b.appendChild(sm);
+    b.addEventListener("click", function () { $("inText").value = s.text; $("inTitle").value = s.title; state.sample = i; update(); });
+    $("samples").appendChild(b);
+  });
+
+  $("btnAnalyze").addEventListener("click", function () {
+    update();
+    toast($("inText").value.trim() === "" ? "Pega primero una notificación" : "Analizado");
+  });
+  $("btnClear").addEventListener("click", function () { $("inText").value = ""; $("inTitle").value = ""; state.sample = -1; update(); });
+  $("inText").addEventListener("input", function () { state.sample = -1; update(); });
+  $("inTitle").addEventListener("input", update);
+  $("tabs").addEventListener("click", function (ev) { var t = ev.target; if (t && t.tagName === "BUTTON") { state.tab = t.getAttribute("data-tab"); showTab(); } });
+  $("btnCopyRegex").addEventListener("click", function () { update(); copyText(texts.regex); });
+  $("btnCopyMake").addEventListener("click", function () { update(); copyText(texts.make); });
+  $("btnCopyNotion").addEventListener("click", function () { update(); copyText(texts.notion); });
+
+  $("btnSaveCfg").addEventListener("click", function () {
+    readCfg(); paintCfg(); update();
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); toast("Ajustes guardados"); }
+    catch (e) { $("cfgNote").textContent = "Este navegador no deja guardar los ajustes."; toast("Aplicado, pero no se pudo guardar"); }
+  });
+  $("btnResetCfg").addEventListener("click", function () {
+    cfg = { zone: DEFAULT_ZONE.slice(), api: "2025-09-03", dbId: "", statusType: "status" };
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* sin almacenamiento */ }
+    paintCfg(); update(); toast("Ajustes restablecidos");
+  });
+  ["cfgApi", "cfgStatus"].forEach(function (id) { $(id).addEventListener("change", function () { readCfg(); update(); }); });
+  ["cfgZone", "cfgDb"].forEach(function (id) { $(id).addEventListener("input", function () { readCfg(); update(); }); });
+
+  /* --- tests --- */
+  function renderTests() {
+    var res = runTests(), passed = 0, box = $("testList");
+    box.textContent = "";
+    res.forEach(function (r) {
+      if (r.pass) { passed++; }
+      var d = document.createElement("details"), h = document.createElement("summary"), tb = document.createElement("table");
+      d.className = "test " + (r.pass ? "pass" : "fail"); d.open = !r.pass;
+      h.textContent = (r.pass ? "✓ " : "✗ ") + r.name + " · " + r.checks.length + " comprobaciones"; d.appendChild(h);
+      var hr = tb.insertRow(); ["Dato", "Esperado", "Obtenido"].forEach(function (x) { var th = document.createElement("th"); th.textContent = x; hr.appendChild(th); });
+      r.checks.forEach(function (c) {
+        var tr = tb.insertRow(), a = tr.insertCell(), b = tr.insertCell(), g = tr.insertCell();
+        a.textContent = c.label; b.textContent = c.expected === "" ? "(vacío)" : String(c.expected); g.textContent = c.got === "" ? "(vacío)" : String(c.got); g.className = c.ok ? "okc" : "ko";
+      });
+      d.appendChild(tb); box.appendChild(d);
+    });
+    $("testBadge").textContent = passed + "/" + res.length + " superados";
+    $("testBadge").className = passed === res.length ? "badge" : "badge fail";
+    return passed;
+  }
+  $("btnTests").addEventListener("click", function () { toast("Tests: " + renderTests() + "/" + SAMPLES.length + " superados"); });
+
+  loadCfg(); paintCfg();
+  $("inText").value = SAMPLES[0].text; state.sample = 0;
+  update(); renderTests();
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", initUI); } else { initUI(); }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1220">
+<title>Calculadora REBT v2 - Sección, PIA, tubo y unifilar</title>
+<style>
+  :root {
+    --bg: #0b1220; --card: #131c2e; --card2: #0e1626; --line: #26324a; --txt: #e8edf7; --mut: #94a1ba;
+    --acc: #38bdf8; --acc-soft: rgba(56, 189, 248, .14); --ok: #34d399; --ok-soft: rgba(52, 211, 153, .12);
+    --warn: #f5a623; --warn-soft: rgba(245, 166, 35, .14); --bad: #f87171; --bad-soft: rgba(248, 113, 113, .12);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt); font-size: 16px; line-height: 1.4; padding-bottom: 80px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+
+  header { position: sticky; top: 0; z-index: 20; background: rgba(11, 18, 32, .96); border-bottom: 1px solid var(--line); padding: 10px 12px; }
+  .bar { max-width: 760px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .bar h1 { margin: 0; font-size: 16px; }
+  .bar p { margin: 0; font-size: 12px; color: var(--mut); }
+  .headres { text-align: right; flex: none; }
+  .headres span { display: block; font-size: 11px; color: var(--mut); }
+  .headres b { font-size: 18px; color: var(--acc); font-variant-numeric: tabular-nums; }
+
+  main { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+  main > * { min-width: 0; }
+  .card { min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .card h2 { margin: 0 0 10px; font-size: 15px; }
+  .headrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .headrow h2 { margin: 0; }
+  .sub { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--mut); margin: 14px 0 8px; }
+  .hint { font-size: 13px; color: var(--mut); margin: 6px 0 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  @media (min-width: 520px) { .grid2 { grid-template-columns: 1fr 1fr; } }
+
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; min-width: 0; min-height: 46px; padding: 6px 4px; border-radius: 10px; background: var(--card2);
+    border: 1px solid var(--line); color: var(--mut); font-weight: 700; font-size: 14px;
+  }
+  .seg button[aria-pressed="true"] { background: var(--acc-soft); border-color: var(--acc); color: var(--acc); }
+
+  .field { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+  .field label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 4px; }
+  .field input, .field select {
+    width: 100%; min-width: 0; min-height: 44px; background: #0a101c; border: 1px solid var(--line); border-radius: 9px;
+    padding: 6px 10px; font-size: 16px; font-weight: 600;
+  }
+  .field input:focus, .field select:focus { border-color: var(--acc); outline: none; }
+  .field input.bad { border-color: var(--bad); background: var(--bad-soft); }
+  .field input:disabled { opacity: .55; }
+  .check { display: flex; align-items: center; gap: 10px; min-height: 46px; background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; font-size: 14px; }
+  .check input { width: 22px; height: 22px; flex: none; accent-color: var(--acc); }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; text-align: center; min-width: 0; }
+  .kpi.hi { border-color: var(--acc); background: var(--acc-soft); }
+  .kpi span { display: block; font-size: 11px; text-transform: uppercase; color: var(--mut); }
+  .kpi b { display: block; font-size: 21px; font-variant-numeric: tabular-nums; margin-top: 2px; overflow-wrap: anywhere; }
+  .kpi small { display: block; font-size: 12px; color: var(--acc); margin-top: 2px; overflow-wrap: anywhere; }
+  .lines { margin: 10px 0 0; padding: 0; list-style: none; }
+  .lines li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: 14px; }
+  .lines li:last-child { border-bottom: 0; }
+  .lines li span { color: var(--mut); }
+  .lines li b { text-align: right; font-variant-numeric: tabular-nums; }
+  .notice { margin-top: 10px; border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+  .notice.info { background: var(--acc-soft); border: 1px solid rgba(56, 189, 248, .45); }
+  .notice.warn { background: var(--warn-soft); border: 1px solid rgba(245, 166, 35, .5); color: #fde5b4; }
+  .notice.bad { background: var(--bad-soft); border: 1px solid rgba(248, 113, 113, .5); color: #fecaca; }
+  .notice ul { margin: 4px 0 0; padding-left: 18px; }
+  .badge { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); white-space: nowrap; }
+  .badge.fail { background: var(--bad-soft); color: var(--bad); }
+  .flag { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px; background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn); white-space: nowrap; }
+
+  .btn { min-height: 48px; padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); color: var(--txt); font-weight: 800; font-size: 15px; }
+  .btn.primary { background: var(--acc); border-color: var(--acc); color: #06202c; }
+  .btn:active { transform: scale(.98); }
+  .btnrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
+  .svgbox { background: #ffffff; border-radius: 10px; overflow: hidden; }
+  .svgbox svg { display: block; width: 100%; height: auto; }
+
+  .hist { display: block; width: 100%; text-align: left; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; font-size: 13px; color: var(--txt); }
+  .hist b { display: block; }
+  .hist span { color: var(--acc); }
+
+  .notes { margin: 0; padding-left: 18px; font-size: 13px; }
+  .notes li { margin-bottom: 9px; }
+  details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-weight: 800; font-size: 15px; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: "+"; font-size: 24px; color: var(--acc); width: 28px; text-align: center; }
+  details[open] > summary::after { content: "–"; }
+
+  .test { border: 1px solid var(--line); border-radius: 12px; padding: 10px; margin-top: 8px; background: var(--card2); }
+  .test.pass { border-color: rgba(52, 211, 153, .5); }
+  .test.fail { border-color: rgba(248, 113, 113, .6); }
+  .test h3 { margin: 0 0 6px; font-size: 14px; }
+  .test.pass h3 { color: var(--ok); }
+  .test.fail h3 { color: var(--bad); }
+  .test table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+  .test th, .test td { text-align: left; padding: 3px 4px; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
+  .test th { color: var(--mut); font-weight: 600; }
+  .test td.ko { color: var(--bad); font-weight: 800; }
+  .test td.okc { color: var(--ok); }
+
+  #toast { position: fixed; left: 50%; bottom: 18px; transform: translate(-50%, 90px); opacity: 0; transition: all .25s; background: #1b2740; border: 1px solid var(--acc); padding: 12px 20px; border-radius: 12px; font-weight: 800; z-index: 50; pointer-events: none; max-width: 90vw; text-align: center; }
+  #toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+  @media print {
+    body { background: #fff; color: #000; padding: 0; }
+    header, .noprint, #toast { display: none !important; }
+    main { display: block; padding: 0; }
+    .card { border: 0; background: #fff; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="bar">
+    <div>
+      <h1>Calculadora REBT v2</h1>
+      <p>Sección · PIA · tubo · unifilar · sin conexión</p>
+    </div>
+    <div class="headres">
+      <span>Sección y PIA</span>
+      <b id="headRes">–</b>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- 1. DATOS -->
+  <section class="card noprint">
+    <div class="headrow">
+      <h2>1. Datos de la línea</h2>
+      <button type="button" class="btn" id="btnNew">Nuevo cálculo</button>
+    </div>
+
+    <div class="seg" id="segVolt">
+      <button type="button" data-val="230">Monofásico 230 V</button>
+      <button type="button" data-val="400">Trifásico 400 V</button>
+    </div>
+
+    <div class="sub">Carga</div>
+    <div class="seg" id="segMode">
+      <button type="button" data-val="W">Vatios (W)</button>
+      <button type="button" data-val="kW">Kilovatios (kW)</button>
+      <button type="button" data-val="A">Amperios (A)</button>
+    </div>
+    <div class="grid2" style="margin-top:8px">
+      <div class="field"><label for="inLoad" id="lblLoad">Potencia (W)</label><input type="text" inputmode="decimal" id="inLoad" value="3680" autocomplete="off"></div>
+      <div class="field"><label for="inCos">Factor de potencia (cos φ, de 0,1 a 1)</label><input type="text" inputmode="decimal" id="inCos" value="1" autocomplete="off"></div>
+      <div class="field"><label for="inLen">Longitud de la línea (m, solo ida)</label><input type="text" inputmode="decimal" id="inLen" value="25" autocomplete="off"></div>
+      <div class="field"><label for="selIns">Aislamiento del cable</label>
+        <select id="selIns">
+          <option value="PVC">PVC o termoplástico 70 °C (H07V-K, H07Z1-K)</option>
+          <option value="XLPE">XLPE o EPR 90 °C (RV-K, RZ1-K)</option>
+        </select></div>
+    </div>
+
+    <div class="sub">Caída de tensión máxima</div>
+    <div class="grid2">
+      <div class="field"><label for="selInst">Tipo de instalación</label>
+        <select id="selInst">
+          <option value="vivienda">Vivienda: 3 % en cualquier circuito</option>
+          <option value="otra">Otra instalación (local, nave, garaje)</option>
+          <option value="custom">Límite escrito a mano</option>
+        </select></div>
+      <div class="field"><label for="selUse">Uso del circuito</label>
+        <select id="selUse">
+          <option value="otros">Tomas de corriente y otros usos</option>
+          <option value="alumbrado">Alumbrado</option>
+        </select></div>
+      <div class="field"><label for="inDrop">Límite de caída de tensión (%)</label><input type="text" inputmode="decimal" id="inDrop" value="3" autocomplete="off" disabled></div>
+      <label class="check"><input type="checkbox" id="chkX" checked><span>Contar la reactancia del cable (0,08 Ω/km)</span></label>
+    </div>
+
+    <div class="sub">Cómo va instalado</div>
+    <div class="grid2">
+      <div class="field" style="grid-column:1/-1"><label for="selMethod">Método de instalación (ITC-BT-19, tabla 1)</label>
+        <select id="selMethod">
+          <option value="B">B (B1): cables unipolares en tubo, empotrado en obra o en superficie</option>
+          <option value="B2">B2: manguera (cable multiconductor) en tubo</option>
+          <option value="C">C: manguera grapada a la pared, sin tubo</option>
+        </select></div>
+      <div class="field"><label for="selTube">Montaje del tubo (ITC-BT-21)</label>
+        <select id="selTube">
+          <option value="empotrado">Tubo empotrado (tabla 5)</option>
+          <option value="superficie">Tubo en superficie (tabla 2)</option>
+        </select></div>
+      <div class="field"><label for="selTemp">Temperatura ambiente</label>
+        <select id="selTemp">
+          <option value="40">Hasta 40 °C (sin corrección)</option>
+          <option value="45">45 °C</option>
+          <option value="50">50 °C</option>
+          <option value="55">55 °C</option>
+          <option value="60">60 °C</option>
+        </select></div>
+      <div class="field"><label for="selGroup">Circuitos juntos en el mismo tubo</label>
+        <select id="selGroup">
+          <option value="1">1 circuito (k = 1,00)</option>
+          <option value="2">2 circuitos (k = 0,80)</option>
+          <option value="3">3 circuitos (k = 0,70)</option>
+          <option value="4">4 circuitos (k = 0,65)</option>
+          <option value="5">5 circuitos (k = 0,60)</option>
+          <option value="6">6 circuitos (k = 0,57)</option>
+        </select></div>
+    </div>
+
+    <div class="sub">Cuadro (para el esquema unifilar)</div>
+    <div class="grid2">
+      <div class="field"><label for="selIga">IGA</label>
+        <select id="selIga">
+          <option value="auto">Automático (el menor que sirva)</option>
+          <option value="25">25 A</option><option value="32">32 A</option><option value="40">40 A</option>
+          <option value="50">50 A</option><option value="63">63 A</option>
+        </select></div>
+      <div class="field"><label for="selDif">Tipo de diferencial (30 mA)</label>
+        <select id="selDif">
+          <option value="AC">Tipo AC</option>
+          <option value="A">Tipo A</option>
+          <option value="A-SI">Tipo A superinmunizado</option>
+          <option value="B">Tipo B</option>
+        </select></div>
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" id="chkSpd" checked><span>Dibujar protector contra sobretensiones (ITC-BT-23)</span></label>
+    </div>
+  </section>
+
+  <!-- 2. RESULTADO -->
+  <section class="card noprint" aria-live="polite">
+    <div class="headrow">
+      <h2>2. Resultado</h2>
+      <span class="badge" id="badge">–</span>
+    </div>
+    <div class="notice bad" id="errBox" hidden></div>
+    <div id="resBody">
+      <div class="kpis">
+        <div class="kpi hi"><span>Sección</span><b id="kSec">–</b><small id="kCable">–</small></div>
+        <div class="kpi hi"><span>PIA</span><b id="kPia">–</b><small id="kPiaSub">–</small></div>
+        <div class="kpi"><span>Caída de tensión</span><b id="kDrop">–</b><small id="kDropSub">–</small></div>
+        <div class="kpi"><span>Tubo</span><b id="kTube">–</b><small id="kTubeSub">–</small></div>
+      </div>
+      <div class="notice info" id="govBox"></div>
+      <div class="notice warn" id="warnBox" hidden></div>
+      <ul class="lines" id="outLines"></ul>
+    </div>
+    <div class="btnrow">
+      <button type="button" class="btn primary" id="btnCopy">Copiar informe</button>
+      <button type="button" class="btn" id="btnSave">Guardar en historial</button>
+    </div>
+  </section>
+
+  <!-- 3. UNIFILAR -->
+  <section class="card">
+    <h2 class="noprint">3. Esquema unifilar</h2>
+    <div class="svgbox" id="svgBox"></div>
+    <p class="hint noprint">Se puede ampliar con dos dedos.</p>
+    <div class="btnrow noprint">
+      <button type="button" class="btn" id="btnSvg">Descargar .svg</button>
+      <button type="button" class="btn" id="btnPrint">Imprimir</button>
+    </div>
+  </section>
+
+  <!-- 4. HISTORIAL -->
+  <section class="card noprint">
+    <div class="headrow">
+      <h2>Historial (en este móvil)</h2>
+      <button type="button" class="btn" id="btnClear">Borrar</button>
+    </div>
+    <div id="histList"></div>
+  </section>
+
+  <!-- 5. NOTAS -->
+  <section class="card noprint">
+    <details id="notesPanel">
+      <summary>Tablas usadas y qué verificar</summary>
+      <ul class="notes" id="notesList"></ul>
+    </details>
+  </section>
+
+  <!-- 6. TESTS -->
+  <section class="card noprint">
+    <div class="headrow">
+      <h2>Tests</h2>
+      <span class="badge" id="testBadge">–</span>
+    </div>
+    <p class="hint">Valores calculados a mano, comparados al céntimo. No usan la pantalla.</p>
+    <div id="testList"></div>
+    <button type="button" class="btn" id="btnTests" style="width:100%;margin-top:10px">Ejecutar tests otra vez</button>
+  </section>
+
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   1. TABLAS (sin DOM)
+   verify: true = cifra o asignación que hay que cotejar con el texto oficial
+   ===================================================================== */
+var VERSION = "2.0";
+var SECTIONS = [1.5, 2.5, 4, 6, 10, 16, 25, 35];
+var PIAS = [10, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125];
+var IGAS = [25, 32, 40, 50, 63, 80, 100, 125];
+var DIFS = [25, 40, 63, 80, 100, 125];
+var X_CABLE = 0.00008;   /* reactancia típica del cable en Ω/m (0,08 Ω/km). Valor habitual, no es del REBT */
+
+/* ITC-BT-19, tabla 1: intensidades admisibles (A), cobre, aire a 40 °C. Columnas usadas, de 1,5 a 35 mm² */
+var IZ_COLS = {
+  3: [13, 17.5, 23, 30, 40, 54, 70, 86],
+  4: [13.5, 18.5, 24, 32, 44, 59, 77, 96],
+  5: [15, 21, 27, 36, 50, 66, 84, 104],
+  6: [16, 22, 30, 37, 52, 70, 88, 110],
+  8: [18, 25, 34, 44, 60, 80, 106, 131],
+  9: [21, 29, 38, 49, 68, 91, 116, 144]
+};
+/* Qué columna corresponde a cada método, aislamiento y número de conductores cargados (2 = monofásico, 3 = trifásico) */
+var METHODS = {
+  B:  { name: "B (B1)", desc: "cables unipolares en tubo", tube: "unipolar",
+        cols: { PVC: { 2: 5, 3: 4 }, XLPE: { 2: 9, 3: 8 } }, verify: { PVC: false, XLPE: true } },
+  B2: { name: "B2", desc: "manguera en tubo", tube: "manguera",
+        cols: { PVC: { 2: 4, 3: 3 }, XLPE: { 2: 8, 3: 6 } }, verify: { PVC: true, XLPE: true } },
+  C:  { name: "C", desc: "manguera grapada a la pared", tube: "ninguno",
+        cols: { PVC: { 2: 6, 3: 5 }, XLPE: { 2: 9, 3: 8 } }, verify: { PVC: true, XLPE: true } }
+};
+/* Factor por temperatura ambiente respecto a 40 °C (UNE 20460-5-523). Hasta 40 °C se deja en 1 (lado seguro) */
+var KT = { PVC: { 40: 1, 45: 0.91, 50: 0.82, 55: 0.70, 60: 0.57 }, XLPE: { 40: 1, 45: 0.96, 50: 0.90, 55: 0.83, 60: 0.78 } };
+/* Factor por agrupamiento de circuitos en el mismo tubo (UNE 20460-5-523) */
+var KG = { 1: 1, 2: 0.80, 3: 0.70, 4: 0.65, 5: 0.60, 6: 0.57 };
+/* Conductividad del cobre a la temperatura máxima del aislamiento, m/(Ω·mm²) */
+var GAMMA = { PVC: 48, XLPE: 44 };
+/* ITC-BT-21: diámetro exterior mínimo del tubo (mm) para 1 a 5 conductores unipolares */
+var TUBES = {
+  superficie: { 1.5: [12, 12, 16, 16, 16], 2.5: [12, 12, 16, 16, 20], 4: [12, 16, 20, 20, 20], 6: [12, 16, 20, 20, 25],
+                10: [16, 20, 25, 32, 32], 16: [16, 25, 32, 32, 32], 25: [20, 32, 32, 40, 40], 35: [25, 32, 40, 40, 50] },
+  empotrado:  { 1.5: [12, 12, 16, 16, 20], 2.5: [12, 16, 20, 20, 20], 4: [12, 16, 20, 20, 25], 6: [12, 16, 25, 25, 25],
+                10: [16, 25, 25, 32, 32], 16: [20, 25, 32, 32, 40], 25: [25, 32, 40, 40, 50], 35: [25, 40, 40, 50, 50] }
+};
+var TUBE_FACTOR = { superficie: 2.5, empotrado: 3 };
+
+var NOTES = [
+  ["Caída de tensión: 3 % en cualquier circuito interior de vivienda; en otras instalaciones, 3 % en alumbrado y 5 % en los demás usos (ITC-BT-19, apartado 2.2.2). Cotejado.", false],
+  ["Intensidades admisibles: valores de la tabla 1 de la ITC-BT-19 (cobre, 40 °C). Método B con PVC: columna 5 con 2 conductores cargados y columna 4 con 3. Cotejado con la nota de la tabla de la ITC-BT-25.", false],
+  ["Método B con XLPE (columnas 9 y 8), método B2 (columnas 4, 3, 8 y 6) y método C (columnas 6, 5, 9 y 8): la columna la he deducido yo, no la he podido leer en la tabla oficial. El resultado indica siempre la columna usada.", true],
+  ["Factores por temperatura respecto a 40 °C: PVC 0,91 / 0,82 / 0,70 / 0,57 y XLPE 0,96 / 0,90 / 0,83 / 0,78 para 45, 50, 55 y 60 °C (UNE 20460-5-523). Por debajo de 40 °C no se sube la intensidad.", true],
+  ["Factores por agrupamiento: 0,80 / 0,70 / 0,65 / 0,60 / 0,57 para 2 a 6 circuitos (UNE 20460-5-523).", true],
+  ["Conductividad del cobre: 48 con PVC a 70 °C y 44 con XLPE a 90 °C (Guía técnica de aplicación, anexo 2).", true],
+  ["Tubos: tablas 2 (superficie) y 5 (empotrado) de la ITC-BT-21. Con más de 5 conductores, sección interior de 2,5 o 3 veces la de los cables. Cotejado.", false],
+  ["Conductor de tierra: igual que la fase hasta 16 mm²; 16 mm² para fases de 25 y 35 mm² (ITC-BT-19, tabla 2). Cotejado.", false],
+  ["Reactancia del cable de 0,08 Ω/km: valor típico de cálculo. No es una cifra del REBT.", false],
+  ["Tipo de diferencial (AC, A, B): la calculadora solo lo rotula. Qué tipo exige cada instalación hay que mirarlo en su ITC (por ejemplo, la ITC-BT-52 para recarga de vehículo eléctrico).", true],
+  ["No calcula cortocircuito ni longitud máxima protegida, y no aplica el 1,25 de motores (ITC-BT-47) ni el 1,8 de lámparas de descarga (ITC-BT-44).", false]
+];
+
+/* =====================================================================
+   2. CÁLCULO (sin DOM)
+   ===================================================================== */
+function round2(n) { return Math.round((n + Number.EPSILON) * 100) / 100; }
+function fmt(n, d) { return n.toFixed(d).replace(".", ","); }
+function fmtSec(s) { return String(s).replace(".", ","); }
+
+/* Devuelve un número, o null si el campo está vacío o no es un número. Nunca inventa un valor. */
+function parseNum(raw) {
+  if (typeof raw === "number") { return isFinite(raw) ? raw : null; }
+  var s = (raw === undefined || raw === null) ? "" : String(raw).trim();
+  if (s === "") { return null; }
+  var n = Number(s.replace(",", "."));
+  return isFinite(n) ? n : null;
+}
+
+/* Convierte el valor de carga al cambiar de unidad (W, kW, A) sin perderlo */
+function convertLoad(value, from, to, voltage, cos) {
+  if (from === to) { return value; }
+  var k = voltage === 400 ? Math.sqrt(3) : 1;
+  var watts = from === "W" ? value : (from === "kW" ? value * 1000 : value * k * voltage * cos);
+  if (to === "W") { return watts; }
+  if (to === "kW") { return watts / 1000; }
+  return watts / (k * voltage * cos);
+}
+
+function tubeFor(method, mount, section, conductors) {
+  var kind = METHODS[method].tube;
+  if (kind === "ninguno") { return { diameter: null, text: "Sin tubo", sub: "Cable grapado a la pared" }; }
+  var f = TUBE_FACTOR[mount];
+  if (kind === "manguera") {
+    return { diameter: null, text: "Según cable", sub: "Sección interior del tubo ≥ " + fmt(f, 1) + " veces la de la manguera" };
+  }
+  if (conductors > 5) {
+    return { diameter: null, text: "Calcular", sub: conductors + " conductores: sección interior ≥ " + fmt(f, 1) + " veces la de los cables" };
+  }
+  var d = TUBES[mount][section][conductors - 1];
+  return { diameter: d, text: "Ø " + d + " mm", sub: conductors + " conductores, tubo " + (mount === "empotrado" ? "empotrado" : "en superficie") };
+}
+
+/*
+  Fórmulas:
+    Ib = P / (V · cos φ)            monofásico        Ib = P / (√3 · V · cos φ)   trifásico
+    ΔU = k · L · Ib · (R · cos φ + X · sen φ),  k = 2 (monofásico) o √3 (trifásico),  R = 1 / (γ · S) por metro
+    Iz = intensidad de la tabla · kt · kg
+    Se elige el PIA más pequeño con In ≥ Ib y la sección más pequeña que cumple a la vez In ≤ Iz y ΔU ≤ límite
+*/
+function calculate(p) {
+  var errors = [], warnings = [];
+  var V = Number(p.voltage) === 400 ? 400 : 230;
+  var tri = V === 400;
+  var k = tri ? Math.sqrt(3) : 2;
+
+  var load = parseNum(p.load), cos = parseNum(p.cos), L = parseNum(p.length);
+  if (load === null) { errors.push({ key: "load", msg: "Falta la carga." }); }
+  else if (load <= 0) { errors.push({ key: "load", msg: "La carga tiene que ser mayor que 0." }); }
+  if (cos === null) { errors.push({ key: "cos", msg: "Falta el factor de potencia (cos φ)." }); }
+  else if (cos < 0.1 || cos > 1) { errors.push({ key: "cos", msg: "El factor de potencia tiene que estar entre 0,1 y 1." }); }
+  if (L === null) { errors.push({ key: "length", msg: "Falta la longitud." }); }
+  else if (L <= 0) { errors.push({ key: "length", msg: "La longitud tiene que ser mayor que 0." }); }
+
+  var maxDrop;
+  if (p.inst === "vivienda") { maxDrop = 3; }
+  else if (p.inst === "otra") { maxDrop = p.use === "alumbrado" ? 3 : 5; }
+  else {
+    maxDrop = parseNum(p.customDrop);
+    if (maxDrop === null) { errors.push({ key: "drop", msg: "Falta el límite de caída de tensión." }); }
+    else if (maxDrop <= 0 || maxDrop > 15) { errors.push({ key: "drop", msg: "El límite de caída de tensión tiene que estar entre 0 y 15 %." }); }
+  }
+
+  var ins = p.insulation === "XLPE" ? "XLPE" : "PVC";
+  var method = Object.prototype.hasOwnProperty.call(METHODS, p.method) ? p.method : "B";
+  var mount = p.mount === "superficie" ? "superficie" : "empotrado";
+  var temp = Number(p.temp), group = Number(p.group);
+  if (!Object.prototype.hasOwnProperty.call(KT[ins], temp)) { errors.push({ key: "temp", msg: "Temperatura no válida." }); }
+  if (!Object.prototype.hasOwnProperty.call(KG, group)) { errors.push({ key: "group", msg: "Número de circuitos no válido." }); }
+
+  if (errors.length > 0) { return { ok: false, errors: errors, warnings: [] }; }
+
+  var P, Ib;
+  if (p.mode === "A") { Ib = load; P = (tri ? Math.sqrt(3) : 1) * V * Ib * cos; }
+  else { P = p.mode === "kW" ? load * 1000 : load; Ib = P / ((tri ? Math.sqrt(3) : 1) * V * cos); }
+
+  var kt = KT[ins][temp], kg = KG[group], gamma = GAMMA[ins];
+  var col = METHODS[method].cols[ins][tri ? 3 : 2];
+  var colVerify = METHODS[method].verify[ins];
+  var useX = p.reactance !== false;
+  var sin = Math.sqrt(Math.max(0, 1 - cos * cos));
+
+  function iz(i) { return IZ_COLS[col][i] * kt * kg; }
+  function drop(i) { return k * L * Ib * (cos / (gamma * SECTIONS[i]) + (useX ? X_CABLE * sin : 0)); }
+
+  var pia = null, i;
+  for (i = 0; i < PIAS.length; i++) { if (PIAS[i] >= Ib - 1e-9) { pia = PIAS[i]; break; } }
+  if (pia === null) {
+    return { ok: false, warnings: [], errors: [{ key: "load", msg: "La intensidad es de " + fmt(Ib, 1) + " A y pasa de 125 A. Queda fuera de esta calculadora." }] };
+  }
+
+  var iTherm = -1, iDrop = -1;
+  for (i = 0; i < SECTIONS.length; i++) { if (iz(i) >= pia - 1e-9) { iTherm = i; break; } }
+  for (i = 0; i < SECTIONS.length; i++) { if (drop(i) / V * 100 <= maxDrop + 1e-9) { iDrop = i; break; } }
+  var inRange = iTherm !== -1 && iDrop !== -1;
+  var iFinal = inRange ? Math.max(iTherm, iDrop) : SECTIONS.length - 1;
+  var S = SECTIONS[iFinal];
+  var dV = drop(iFinal), dPct = dV / V * 100, izFinal = iz(iFinal);
+  var governs = !inRange ? "fuera" : (iTherm > iDrop ? "termico" : (iDrop > iTherm ? "caida" : "ambos"));
+
+  var pe = S <= 16 ? S : 16;
+  var perCircuit = tri ? 5 : 3;
+  var conductors = perCircuit * group;
+  var tube = tubeFor(method, mount, S, conductors);
+  var cable = (tri ? "4×" : "2×") + fmtSec(S) + " + TT " + fmtSec(pe) + " mm²";
+
+  var iga, igaLow = false, igaAuto = p.iga === undefined || p.iga === "auto";
+  if (igaAuto) {
+    iga = IGAS[IGAS.length - 1];
+    for (i = 0; i < IGAS.length; i++) { if (IGAS[i] >= pia) { iga = IGAS[i]; break; } }
+  } else {
+    iga = Number(p.iga);
+    if (iga < pia) { igaLow = true; warnings.push("El IGA elegido (" + iga + " A) es menor que el PIA (" + pia + " A). Elige un IGA mayor."); }
+  }
+  var dif = DIFS[DIFS.length - 1];
+  for (i = 0; i < DIFS.length; i++) { if (DIFS[i] >= iga) { dif = DIFS[i]; break; } }
+
+  if (!inRange) { warnings.push("Con 35 mm² no se cumple. Hace falta más sección de la que cubre esta calculadora, o acortar la línea, o repartir la carga."); }
+  if (colVerify) { warnings.push("VERIFICAR EN REBT: la intensidad admisible sale de la columna " + col + " de la tabla 1 de la ITC-BT-19 y esa asignación no está cotejada."); }
+  if (temp > 40) { warnings.push("VERIFICAR EN REBT: factor por temperatura " + fmt(kt, 2) + " (UNE 20460-5-523)."); }
+  if (group > 1) { warnings.push("VERIFICAR EN REBT: factor por agrupamiento " + fmt(kg, 2) + " (UNE 20460-5-523)."); }
+
+  return {
+    ok: true, errors: [], warnings: warnings,
+    voltage: V, tri: tri, P: P, Ib: Ib, cos: cos, L: L, maxDrop: maxDrop,
+    insulation: ins, method: method, mount: mount, temp: temp, group: group,
+    kt: kt, kg: kg, gamma: gamma, col: col, colVerify: colVerify, useX: useX,
+    pia: pia, sTherm: iTherm === -1 ? null : SECTIONS[iTherm], sDrop: iDrop === -1 ? null : SECTIONS[iDrop],
+    section: S, pe: pe, cable: cable, iz0: IZ_COLS[col][iFinal], iz: izFinal,
+    dropV: dV, dropPct: dPct, governs: governs, inRange: inRange,
+    conductors: conductors, tube: tube,
+    iga: iga, dif: dif, difClass: p.difClass === undefined ? "AC" : p.difClass, spd: p.spd === true,
+    use: p.use === "alumbrado" ? "alumbrado" : "otros",
+    compliant: inRange && !igaLow
+  };
+}
+
+function governText(r) {
+  if (r.governs === "fuera") { return "No se cumple ni con 35 mm²."; }
+  if (r.governs === "termico") { return "Manda la intensidad: por caída de tensión bastaría " + fmtSec(r.sDrop) + " mm², pero el PIA de " + r.pia + " A pide " + fmtSec(r.section) + " mm²."; }
+  if (r.governs === "caida") { return "Manda la caída de tensión: por intensidad bastaría " + fmtSec(r.sTherm) + " mm², pero con " + fmt(r.L, 1) + " m hace falta " + fmtSec(r.section) + " mm²."; }
+  return "Intensidad y caída de tensión piden la misma sección: " + fmtSec(r.section) + " mm².";
+}
+
+function difLabel(c) { return c === "A-SI" ? "Tipo A superinmunizado" : "Tipo " + c; }
+
+function buildReport(r) {
+  return [
+    "CÁLCULO DE LÍNEA (REBT)",
+    (r.tri ? "Trifásico 400 V" : "Monofásico 230 V") + " · " + fmt(r.P, 0) + " W · " + fmt(r.Ib, 2) + " A · cos φ " + fmt(r.cos, 2),
+    "Longitud: " + fmt(r.L, 1) + " m · Método " + METHODS[r.method].name + " (" + METHODS[r.method].desc + ") · " + r.insulation,
+    "",
+    "Sección: " + r.cable,
+    "PIA: " + r.pia + " A (Ib " + fmt(r.Ib, 1) + " ≤ In " + r.pia + " ≤ Iz " + fmt(r.iz, 1) + " A)",
+    "Caída de tensión: " + fmt(r.dropPct, 2) + " % (" + fmt(r.dropV, 2) + " V), límite " + fmt(r.maxDrop, 1) + " %",
+    "Tubo: " + r.tube.text + " (" + r.tube.sub + ")",
+    governText(r)
+  ].concat(r.warnings).join("\n");
+}
+
+/* =====================================================================
+   3. ESQUEMA UNIFILAR EN SVG (fondo blanco, para imprimir)
+   ===================================================================== */
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+function buildSvg(r) {
+  var W = 600, H = 600, X = 190;
+  function t(x, y, s, cls, anchor) { return '<text x="' + x + '" y="' + y + '" class="' + cls + '"' + (anchor ? ' text-anchor="' + anchor + '"' : "") + ">" + esc(s) + "</text>"; }
+  function ln(x1, y1, x2, y2, cls) { return '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" class="' + cls + '"/>'; }
+  /* interruptor automático: contacto inclinado con aspa */
+  function breaker(y) {
+    return ln(X, y, X - 14, y + 30, "w") +
+      ln(X - 5, y - 5, X + 5, y + 5, "w") + ln(X - 5, y + 5, X + 5, y - 5, "w") +
+      '<circle cx="' + X + '" cy="' + (y + 34) + '" r="2.5" class="dot"/>';
+  }
+  var head = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + W + " " + H + '" id="unifilar">' +
+    "<style>.w{stroke:#111827;stroke-width:2;fill:none;stroke-linecap:round}.pe{stroke:#15803d;stroke-width:1.6;stroke-dasharray:5 3;fill:none}" +
+    ".dot{fill:#111827}.bx{fill:#f8fafc;stroke:#64748b;stroke-width:1.2}.tt{font:700 13px Arial,Helvetica,sans-serif;fill:#0f172a}" +
+    ".tx{font:12px Arial,Helvetica,sans-serif;fill:#0f172a}.ts{font:11px Arial,Helvetica,sans-serif;fill:#475569}.tw{font:700 11px Arial,Helvetica,sans-serif;fill:#b45309}</style>" +
+    '<rect width="' + W + '" height="' + H + '" fill="#ffffff"/><rect x="6" y="6" width="' + (W - 12) + '" height="' + (H - 12) + '" fill="none" stroke="#64748b" stroke-width="1.2"/>' +
+    '<rect x="6" y="6" width="' + (W - 12) + '" height="34" fill="#f1f5f9" stroke="#64748b" stroke-width="1.2"/>' +
+    t(18, 28, "ESQUEMA UNIFILAR", "tt") + t(W - 18, 28, (r.ok ? r.voltage : "–") + " V · 50 Hz", "ts", "end");
+  if (!r.ok) {
+    return head + t(W / 2, 300, "Faltan datos para dibujar el esquema", "tt", "middle") + "</svg>";
+  }
+  var poles = r.tri ? "4P" : "2P", o = head, n = r.tri ? 4 : 2, i;
+  /* alimentación */
+  o += t(X + 34, 62, "Alimentación " + (r.tri ? "3F+N+TT" : "F+N+TT"), "ts");
+  o += ln(X, 50, X, 92, "w");
+  for (i = 0; i < n; i++) { o += ln(X - 7, 74 + i * 5, X + 7, 64 + i * 5, "w"); }
+  /* IGA */
+  o += breaker(92) + ln(X, 126, X, 190, "w");
+  o += t(X - 24, 106, "IGA", "tt", "end") + t(X - 24, 122, poles + " " + r.iga + " A", "tx", "end");
+  /* protector contra sobretensiones */
+  if (r.spd) {
+    o += '<circle cx="' + X + '" cy="150" r="3" class="dot"/>' + ln(X, 150, 400, 150, "w") + ln(400, 150, 400, 166, "w") +
+      '<rect x="380" y="166" width="40" height="34" class="bx"/><path d="M400 171 l-7 13 h7 l-4 12 l11 -15 h-7 z" fill="#b45309"/>' +
+      ln(400, 200, 400, 214, "pe") + ln(390, 214, 410, 214, "pe") + ln(394, 219, 406, 219, "pe") +
+      t(430, 180, "Protector contra", "tx") + t(430, 195, "sobretensiones (ITC-BT-23)", "tx");
+  }
+  /* diferencial */
+  o += ln(X, 190, X - 14, 220, "w") + '<circle cx="' + X + '" cy="224" r="2.5" class="dot"/>' +
+    '<ellipse cx="' + X + '" cy="236" rx="13" ry="5" class="w"/>' + ln(X, 224, X, 262, "w") +
+    '<path d="M' + (X - 13) + " 236 H" + (X - 26) + " V206 H" + (X - 9) + '" class="w" stroke-dasharray="3 3"/>';
+  o += t(X - 36, 204, "Diferencial", "tt", "end") + t(X - 36, 220, poles + " " + r.dif + " A · 30 mA", "tx", "end") + t(X - 36, 235, difLabel(r.difClass), "ts", "end");
+  /* embarrado y PIA */
+  o += '<line x1="' + (X - 70) + '" y1="262" x2="' + (X + 90) + '" y2="262" stroke="#111827" stroke-width="4"/>' + ln(X, 262, X, 284, "w");
+  o += breaker(284) + ln(X, 318, X, 470, "w");
+  o += t(X - 24, 298, "PIA", "tt", "end") + t(X - 24, 314, poles + " " + r.pia + " A", "tx", "end");
+  o += t(X - 24, 329, "Ib " + fmt(r.Ib, 1) + " ≤ In " + r.pia + " ≤ Iz " + fmt(r.iz, 1), "ts", "end");
+  /* línea, tierra y tubo */
+  o += ln(X + 12, 324, X + 12, 470, "pe");
+  if (r.tube.diameter !== null || METHODS[r.method].tube !== "ninguno") {
+    o += '<ellipse cx="' + (X + 6) + '" cy="396" rx="20" ry="7" fill="none" stroke="#b45309" stroke-width="1.6"/>';
+  }
+  /* cajetín de la línea */
+  o += '<rect x="250" y="318" width="336" height="150" rx="6" class="bx"/>' + t(262, 338, "LÍNEA CALCULADA", "tt");
+  o += t(262, 358, "Cable: cobre, " + r.insulation + " · " + r.cable, "tx");
+  o += t(262, 376, "Método " + METHODS[r.method].name + ": " + METHODS[r.method].desc, "tx");
+  o += t(262, 394, "Tubo: " + r.tube.text + (r.tube.diameter !== null ? " (" + (r.mount === "empotrado" ? "empotrado" : "superficie") + ")" : ""), "tx");
+  o += t(262, 412, "Longitud: " + fmt(r.L, 1) + " m", "tx");
+  o += t(262, 430, "Caída de tensión: " + fmt(r.dropPct, 2) + " % (" + fmt(r.dropV, 2) + " V), límite " + fmt(r.maxDrop, 1) + " %", "tx");
+  o += t(262, 448, "Iz = " + fmt(r.iz, 1) + " A (" + r.temp + " °C, " + r.group + (r.group === 1 ? " circuito)" : " circuitos)"), "tx");
+  if (!r.inRange) { o += t(262, 462, "NO CUMPLE: hace falta más de 35 mm²", "tw"); }
+  /* receptor */
+  o += '<rect x="' + (X - 46) + '" y="470" width="92" height="40" rx="6" class="bx"/>' + t(X, 495, r.use === "alumbrado" ? "Alumbrado" : "Receptor", "tt", "middle");
+  o += t(X + 60, 486, fmt(r.P, 0) + " W · " + fmt(r.Ib, 2) + " A", "tx") + t(X + 60, 502, "cos φ = " + fmt(r.cos, 2), "ts");
+  /* pie */
+  o += '<line x1="6" y1="560" x2="' + (W - 6) + '" y2="560" stroke="#64748b" stroke-width="1"/>';
+  o += t(18, 580, "Cálculo orientativo según REBT (RD 842/2002). Cotejar las tablas antes de usarlo en un certificado.", "ts");
+  return o + "</svg>";
+}
+
+/* =====================================================================
+   4. TESTS (sin DOM, valores calculados a mano)
+   ===================================================================== */
+var TEST_BASE = {
+  voltage: 230, mode: "W", load: 3680, cos: 1, length: 25, insulation: "PVC", method: "B", mount: "empotrado",
+  temp: 40, group: 1, inst: "vivienda", use: "otros", customDrop: "", reactance: true, iga: "auto", difClass: "AC", spd: true
+};
+function tp(over) {
+  var p = {}, k;
+  for (k in TEST_BASE) { if (Object.prototype.hasOwnProperty.call(TEST_BASE, k)) { p[k] = TEST_BASE[k]; } }
+  for (k in over) { if (Object.prototype.hasOwnProperty.call(over, k)) { p[k] = over[k]; } }
+  return p;
+}
+var TESTS = [
+  { name: "1. Vivienda, tomas: 3.680 W, 25 m, PVC en tubo empotrado",
+    /* Ib = 3680/230 = 16 A → PIA 16. Columna 5: 1,5 mm² = 15 A < 16 → 2,5 mm² (21 A).
+       ΔU = 2·25·16/(48·2,5) = 6,67 V = 2,90 % ≤ 3 %. Tubo empotrado, 3 × 2,5 → Ø 20 */
+    run: function () { var r = calculate(tp({}));
+      return [["Ib (A)", 16, r.Ib], ["PIA (A)", 16, r.pia], ["Sección (mm²)", 2.5, r.section], ["Iz (A)", 21, r.iz], ["ΔU (V)", 6.67, r.dropV], ["ΔU (%)", 2.90, r.dropPct],
+              ["Tubo (mm)", 20, r.tube.diameter], ["Columna tabla 1", 5, r.col], ["Manda", "ambos", r.governs], ["IGA auto (A)", 25, r.iga], ["Diferencial (A)", 25, r.dif]]; } },
+  { name: "2. Manda la caída de tensión: 1.840 W a 45 m en vivienda",
+    /* Ib = 8 A → PIA 10. Por intensidad vale 1,5 (15 A). ΔU con 1,5: 2·45·8/(48·1,5) = 10 V = 4,35 % > 3 %.
+       Con 2,5: 6,00 V = 2,61 %. Sección 2,5 */
+    run: function () { var r = calculate(tp({ load: 1840, length: 45 }));
+      return [["PIA (A)", 10, r.pia], ["Sección por intensidad", 1.5, r.sTherm], ["Sección por caída", 2.5, r.sDrop], ["Sección (mm²)", 2.5, r.section],
+              ["ΔU (V)", 6.00, r.dropV], ["ΔU (%)", 2.61, r.dropPct], ["Manda", "caida", r.governs]]; } },
+  { name: "3. Temperatura: 5.750 W (25 A) a 45 °C",
+    /* kt = 0,91. 4 mm²: 27·0,91 = 24,57 A < 25 → 6 mm²: 36·0,91 = 32,76 A. ΔU = 2·15·25/(48·6) = 2,60 V = 1,13 %. Tubo 3 × 6 empotrado → Ø 25 */
+    run: function () { var r = calculate(tp({ load: 5750, length: 15, temp: 45 }));
+      return [["Ib (A)", 25, r.Ib], ["kt", 0.91, r.kt], ["Sección (mm²)", 6, r.section], ["Iz (A)", 32.76, r.iz], ["PIA (A)", 25, r.pia],
+              ["ΔU (V)", 2.60, r.dropV], ["ΔU (%)", 1.13, r.dropPct], ["Tubo (mm)", 25, r.tube.diameter], ["Manda", "termico", r.governs]]; } },
+  { name: "4. Trifásico con reactancia: 15 kW, cos φ 0,85, 60 m, XLPE, local (5 %)",
+    /* Ib = 15000/(√3·400·0,85) = 25,47 A → PIA 32. Columna 8: 4 mm² = 34 A ≥ 32.
+       ΔU = √3·60·25,471·(0,85/(44·4) + 0,00008·0,5268) = 12,90 V = 3,22 %. Sin reactancia: 12,78 V. Tubo 5 × 4 empotrado → Ø 25 */
+    run: function () { var q = { voltage: 400, mode: "kW", load: 15, cos: 0.85, length: 60, insulation: "XLPE", inst: "otra", use: "otros" };
+      var r = calculate(tp(q)); q.reactance = false; var r0 = calculate(tp(q));
+      return [["Ib (A)", 25.47, r.Ib], ["PIA (A)", 32, r.pia], ["Sección (mm²)", 4, r.section], ["Columna tabla 1", 8, r.col], ["Límite (%)", 5, r.maxDrop],
+              ["ΔU (V)", 12.90, r.dropV], ["ΔU (%)", 3.22, r.dropPct], ["ΔU sin reactancia (V)", 12.78, r0.dropV], ["Tubo (mm)", 25, r.tube.diameter], ["IGA auto (A)", 32, r.iga], ["Diferencial (A)", 40, r.dif]]; } },
+  { name: "5. Agrupamiento, tierra reducida y fuera de rango",
+    /* a) 3 circuitos (kg 0,70), 16 A: 2,5 mm² = 14,7 A < 16 → 4 mm² = 18,9 A. 9 conductores: sin diámetro de tabla.
+       b) 55 kW trifásico, cos 0,85, 30 m, XLPE: Ib = 93,39 A → PIA 100 → 25 mm² (106 A). Tierra 16 mm². ΔU = 3,95 V = 0,99 %. Tubo 5 × 25 → Ø 50.
+       c) 45 kW, 120 m, método C, 50 °C, 3 circuitos: Ib = 76,41 A → PIA 80; 35 mm² da 131·0,90·0,70 = 82,53 A → 35 mm², ΔU = 3,21 %: cumple justo.
+       d) Igual con 6 circuitos (0,57): 35 mm² da 67,2 A < 80 → no cumple */
+    run: function () {
+      var a = calculate(tp({ group: 3 }));
+      var b = calculate(tp({ voltage: 400, mode: "kW", load: 55, cos: 0.85, length: 30, insulation: "XLPE", inst: "otra" }));
+      var q = { voltage: 400, mode: "kW", load: 45, cos: 0.85, length: 120, insulation: "XLPE", method: "C", temp: 50, group: 3, inst: "otra" };
+      var c = calculate(tp(q)); q.group = 6; var d = calculate(tp(q));
+      return [["a) Sección (mm²)", 4, a.section], ["a) Iz (A)", 18.90, a.iz], ["a) Conductores", 9, a.conductors], ["a) Tubo sin diámetro de tabla", null, a.tube.diameter],
+              ["b) Ib (A)", 93.39, b.Ib], ["b) PIA (A)", 100, b.pia], ["b) Sección (mm²)", 25, b.section], ["b) Tierra (mm²)", 16, b.pe], ["b) Cable", "4×25 + TT 16 mm²", b.cable],
+              ["b) ΔU (V)", 3.95, b.dropV], ["b) ΔU (%)", 0.99, b.dropPct], ["b) Tubo (mm)", 50, b.tube.diameter],
+              ["c) Sección (mm²)", 35, c.section], ["c) Iz (A)", 82.53, c.iz], ["c) Cumple", true, c.inRange], ["c) Sin tubo", "Sin tubo", c.tube.text],
+              ["d) Cumple", false, d.inRange], ["d) Manda", "fuera", d.governs]]; } },
+  { name: "6. Campos vacíos o a cero: da error, no inventa valores",
+    run: function () {
+      var a = calculate(tp({ load: "" })), b = calculate(tp({ load: 0 })), c = calculate(tp({ length: "" })), d = calculate(tp({ cos: 0 })), e = calculate(tp({ cos: "1,2" }));
+      var f = calculate(tp({ inst: "custom", customDrop: "" })), g = calculate(tp({ inst: "custom", customDrop: "1,5" })), h = calculate(tp({ load: "3680", length: "25,0", cos: "1" }));
+      return [["Carga vacía: ok", false, a.ok], ["Carga vacía: mensaje", "Falta la carga.", a.errors[0].msg], ["Carga 0: ok", false, b.ok], ["Longitud vacía: ok", false, c.ok],
+              ["cos φ 0: ok", false, d.ok], ["cos φ 1,2: ok", false, e.ok], ["Límite a mano vacío: ok", false, f.ok],
+              ["Límite a mano 1,5 %: sección", 6, g.section], ["Texto con coma: sección", 2.5, h.section], ["Texto con coma: ΔU (%)", 2.90, h.dropPct]]; } },
+  { name: "7. Tubos (ITC-BT-21) y límites de caída",
+    run: function () {
+      var viv = calculate(tp({ use: "alumbrado" })), otA = calculate(tp({ inst: "otra", use: "alumbrado" })), otF = calculate(tp({ inst: "otra", use: "otros" }));
+      return [["Empotrado 3 × 2,5", 20, tubeFor("B", "empotrado", 2.5, 3).diameter], ["Superficie 3 × 2,5", 16, tubeFor("B", "superficie", 2.5, 3).diameter],
+              ["Empotrado 5 × 1,5", 20, tubeFor("B", "empotrado", 1.5, 5).diameter], ["Superficie 5 × 1,5", 16, tubeFor("B", "superficie", 1.5, 5).diameter],
+              ["Empotrado 5 × 16", 40, tubeFor("B", "empotrado", 16, 5).diameter], ["Superficie 5 × 35", 50, tubeFor("B", "superficie", 35, 5).diameter],
+              ["Método C", "Sin tubo", tubeFor("C", "empotrado", 2.5, 3).text], ["Método B2", null, tubeFor("B2", "empotrado", 2.5, 3).diameter],
+              ["Vivienda (%)", 3, viv.maxDrop], ["Otra, alumbrado (%)", 3, otA.maxDrop], ["Otra, otros usos (%)", 5, otF.maxDrop]]; } },
+  { name: "8. Cambio de unidad sin perder el dato, IGA y avisos",
+    run: function () {
+      var r = calculate(tp({ iga: 25, load: 7360, length: 10 }));   /* 32 A → PIA 32 > IGA 25 */
+      var x = calculate(tp({ insulation: "XLPE" }));
+      return [["3.680 W → A (230 V)", 16, convertLoad(3680, "W", "A", 230, 1)], ["16 A → W (230 V)", 3680, convertLoad(16, "A", "W", 230, 1)],
+              ["40 W → kW", 0.04, convertLoad(40, "W", "kW", 230, 1)], ["10 A → W (400 V, cos 0,85)", 5888.97, convertLoad(10, "A", "W", 400, 0.85)],
+              ["PIA 32 con IGA 25: aviso", true, r.warnings.join(" ").indexOf("IGA elegido (25 A) es menor que el PIA (32 A)") !== -1], ["PIA 32 con IGA 25: cumple", false, r.compliant],
+              ["B con PVC: sin aviso de verificar", 0, calculate(tp({})).warnings.length], ["B con XLPE: aviso de verificar", true, x.warnings.join(" ").indexOf("VERIFICAR EN REBT") !== -1],
+              ["Informe dice la sección", true, buildReport(calculate(tp({}))).indexOf("Sección: 2×2,5 + TT 2,5 mm²") !== -1],
+              ["SVG con el PIA", true, buildSvg(calculate(tp({}))).indexOf("2P 16 A") !== -1], ["SVG sin datos", true, buildSvg(calculate(tp({ load: "" }))).indexOf("Faltan datos") !== -1]]; } }
+];
+function sameValue(e, g) {
+  if (typeof e === "number" && typeof g === "number") { return Math.round(e * 100) === Math.round(g * 100); }
+  return e === g;
+}
+function runTests() {
+  var out = [];
+  for (var i = 0; i < TESTS.length; i++) {
+    var rows, checks = [], pass = true;
+    try { rows = TESTS[i].run(); } catch (err) { rows = [["Excepción: " + err.message, true, false]]; }
+    for (var j = 0; j < rows.length; j++) {
+      var ok = sameValue(rows[j][1], rows[j][2]);
+      if (!ok) { pass = false; }
+      checks.push({ label: rows[j][0], expected: rows[j][1], got: rows[j][2], ok: ok });
+    }
+    out.push({ name: TESTS[i].name, pass: pass, checks: checks });
+  }
+  return out;
+}
+
+/* =====================================================================
+   5. INTERFAZ (solo en navegador)
+   ===================================================================== */
+function initUI() {
+  function $(id) { return document.getElementById(id); }
+  var STORAGE_KEY = "rebt_calc_v2_historial";
+  var state = { voltage: 230, mode: "W" };
+  var last = null;
+  var DEFAULTS = { inLoad: "3680", inCos: "1", inLen: "25", selIns: "PVC", selInst: "vivienda", selUse: "otros", inDrop: "3",
+                   selMethod: "B", selTube: "empotrado", selTemp: "40", selGroup: "1", selIga: "auto", selDif: "AC" };
+  var FIELD_OF = { load: "inLoad", cos: "inCos", length: "inLen", drop: "inDrop" };
+
+  function show(n) { return String(Number(n.toPrecision(6))).replace(".", ","); }
+
+  function getParams() {
+    return {
+      voltage: state.voltage, mode: state.mode, load: $("inLoad").value, cos: $("inCos").value, length: $("inLen").value,
+      insulation: $("selIns").value, method: $("selMethod").value, mount: $("selTube").value, temp: $("selTemp").value, group: $("selGroup").value,
+      inst: $("selInst").value, use: $("selUse").value, customDrop: $("inDrop").value, reactance: $("chkX").checked,
+      iga: $("selIga").value, difClass: $("selDif").value, spd: $("chkSpd").checked
+    };
+  }
+
+  function paintSeg(id, value) {
+    var b = $(id).querySelectorAll("button");
+    for (var i = 0; i < b.length; i++) { b[i].setAttribute("aria-pressed", b[i].getAttribute("data-val") === String(value) ? "true" : "false"); }
+  }
+  function paintStatic() {
+    paintSeg("segVolt", state.voltage); paintSeg("segMode", state.mode);
+    $("lblLoad").textContent = state.mode === "W" ? "Potencia (W)" : (state.mode === "kW" ? "Potencia (kW)" : "Intensidad (A)");
+    var inst = $("selInst").value, drop = $("inDrop");
+    drop.disabled = inst !== "custom";
+    $("selUse").disabled = false;
+    if (inst === "vivienda") { drop.value = "3"; }
+    else if (inst === "otra") { drop.value = $("selUse").value === "alumbrado" ? "3" : "5"; }
+    $("selTube").disabled = $("selMethod").value === "C";
+  }
+
+  function line(label, value) {
+    var li = document.createElement("li"), s = document.createElement("span"), b = document.createElement("b");
+    s.textContent = label; b.textContent = value; li.appendChild(s); li.appendChild(b); return li;
+  }
+  function listInto(box, title, items) {
+    box.textContent = "";
+    var b = document.createElement("b"); b.textContent = title; box.appendChild(b);
+    var ul = document.createElement("ul");
+    for (var i = 0; i < items.length; i++) { var li = document.createElement("li"); li.textContent = items[i]; ul.appendChild(li); }
+    box.appendChild(ul);
+  }
+
+  function update() {
+    paintStatic();
+    var r = calculate(getParams());
+    last = r;
+    var k, ids = ["inLoad", "inCos", "inLen", "inDrop"];
+    for (k = 0; k < ids.length; k++) { $(ids[k]).classList.remove("bad"); }
+    $("svgBox").innerHTML = buildSvg(r);
+    var badge = $("badge");
+    if (!r.ok) {
+      for (k = 0; k < r.errors.length; k++) { if (Object.prototype.hasOwnProperty.call(FIELD_OF, r.errors[k].key)) { $(FIELD_OF[r.errors[k].key]).classList.add("bad"); } }
+      listInto($("errBox"), "Faltan datos", r.errors.map(function (e) { return e.msg; }));
+      $("errBox").hidden = false; $("resBody").hidden = true;
+      badge.textContent = "FALTAN DATOS"; badge.className = "badge fail"; $("headRes").textContent = "–";
+      $("btnCopy").disabled = true; $("btnSave").disabled = true;
+      return;
+    }
+    $("errBox").hidden = true; $("resBody").hidden = false; $("btnCopy").disabled = false; $("btnSave").disabled = false;
+    badge.textContent = r.compliant ? "CUMPLE" : "NO CUMPLE"; badge.className = r.compliant ? "badge" : "badge fail";
+    $("headRes").textContent = fmtSec(r.section) + " mm² · " + r.pia + " A";
+    $("kSec").textContent = fmtSec(r.section) + " mm²"; $("kCable").textContent = r.cable;
+    $("kPia").textContent = r.pia + " A"; $("kPiaSub").textContent = (r.tri ? "4 polos" : "2 polos") + " · Iz " + fmt(r.iz, 1) + " A";
+    $("kDrop").textContent = fmt(r.dropPct, 2) + " %"; $("kDropSub").textContent = fmt(r.dropV, 2) + " V · límite " + fmt(r.maxDrop, 1) + " %";
+    $("kTube").textContent = r.tube.text; $("kTubeSub").textContent = r.tube.sub;
+    $("govBox").textContent = governText(r);
+    if (r.warnings.length > 0) { listInto($("warnBox"), "Avisos", r.warnings); $("warnBox").hidden = false; } else { $("warnBox").hidden = true; }
+    var ul = $("outLines"); ul.textContent = "";
+    ul.appendChild(line("Intensidad de la carga (Ib)", fmt(r.Ib, 2) + " A"));
+    ul.appendChild(line("Potencia", fmt(r.P, 0) + " W"));
+    ul.appendChild(line("Sección mínima por intensidad", r.sTherm === null ? "más de 35 mm²" : fmtSec(r.sTherm) + " mm²"));
+    ul.appendChild(line("Sección mínima por caída de tensión", r.sDrop === null ? "más de 35 mm²" : fmtSec(r.sDrop) + " mm²"));
+    ul.appendChild(line("Intensidad admisible (Iz)", fmt(r.iz, 2) + " A (tabla: " + fmtSec(r.iz0) + " A)"));
+    ul.appendChild(line("Tabla 1 de la ITC-BT-19", "columna " + r.col + (r.colVerify ? " (verificar)" : "")));
+    ul.appendChild(line("Factores de corrección", "temperatura " + fmt(r.kt, 2) + " × agrupamiento " + fmt(r.kg, 2)));
+    ul.appendChild(line("Conductividad del cobre", r.gamma + " m/(Ω·mm²)"));
+    ul.appendChild(line("Conductor de tierra", fmtSec(r.pe) + " mm²"));
+    ul.appendChild(line("IGA y diferencial del esquema", r.iga + " A y " + r.dif + " A · 30 mA · " + difLabel(r.difClass)));
+  }
+
+  /* --- cambios de unidad: convierte el valor, no lo sustituye --- */
+  function setMode(mode) {
+    var v = parseNum($("inLoad").value), c = parseNum($("inCos").value);
+    if (v !== null && c !== null && c >= 0.1 && c <= 1) { $("inLoad").value = show(convertLoad(v, state.mode, mode, state.voltage, c)); }
+    state.mode = mode; update();
+  }
+  $("segVolt").addEventListener("click", function (ev) { var t = ev.target; if (t && t.tagName === "BUTTON") { state.voltage = Number(t.getAttribute("data-val")); update(); } });
+  $("segMode").addEventListener("click", function (ev) { var t = ev.target; if (t && t.tagName === "BUTTON") { setMode(t.getAttribute("data-val")); } });
+  document.addEventListener("input", function (ev) { if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) { update(); } });
+  document.addEventListener("change", function (ev) { if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) { update(); } });
+
+  function applyForm(v, voltage, mode) {
+    for (var id in DEFAULTS) { if (Object.prototype.hasOwnProperty.call(DEFAULTS, id) && Object.prototype.hasOwnProperty.call(v, id)) { $(id).value = v[id]; } }
+    $("chkX").checked = v.chkX !== false; $("chkSpd").checked = v.chkSpd !== false;
+    state.voltage = voltage; state.mode = mode; update();
+  }
+  function readForm() {
+    var v = {};
+    for (var id in DEFAULTS) { if (Object.prototype.hasOwnProperty.call(DEFAULTS, id)) { v[id] = $(id).value; } }
+    v.chkX = $("chkX").checked; v.chkSpd = $("chkSpd").checked;
+    return v;
+  }
+  $("btnNew").addEventListener("click", function () { applyForm(DEFAULTS, 230, "W"); toast("Formulario limpio. El historial no se toca."); });
+
+  /* --- aviso --- */
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $("toast"); el.textContent = msg; el.classList.add("show");
+    if (toastTimer !== null) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { el.classList.remove("show"); }, 1900);
+  }
+
+  /* --- copiar: navigator.clipboard con respaldo a execCommand --- */
+  function copyFallback(text) {
+    var ok = false, ta = document.createElement("textarea");
+    try {
+      ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.top = "-1000px";
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+    } catch (e) { ok = false; }
+    if (ta.parentNode) { ta.parentNode.removeChild(ta); }
+    toast(ok ? "Copiado" : "No se pudo copiar");
+  }
+  $("btnCopy").addEventListener("click", function () {
+    if (!last || !last.ok) { return; }
+    var text = buildReport(last);
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        navigator.clipboard.writeText(text).then(function () { toast("Copiado"); }, function () { copyFallback(text); });
+        return;
+      }
+    } catch (e) { /* pasa al respaldo */ }
+    copyFallback(text);
+  });
+
+  /* --- historial en localStorage (con try/catch) --- */
+  function loadHist() {
+    try { var raw = window.localStorage.getItem(STORAGE_KEY); var l = raw === null ? [] : JSON.parse(raw); return Array.isArray(l) ? l : []; }
+    catch (e) { return null; }
+  }
+  function renderHist() {
+    var box = $("histList"), list = loadHist();
+    box.textContent = "";
+    if (list === null) { box.textContent = "Este navegador no deja guardar el historial."; return; }
+    if (list.length === 0) { var p = document.createElement("p"); p.className = "hint"; p.textContent = "Todavía no hay cálculos guardados."; box.appendChild(p); return; }
+    list.forEach(function (item) {
+      var b = document.createElement("button"), t1 = document.createElement("b"), t2 = document.createElement("span");
+      b.type = "button"; b.className = "hist"; t1.textContent = String(item.summary); t2.textContent = String(item.result);
+      b.appendChild(t1); b.appendChild(t2);
+      b.addEventListener("click", function () { applyForm(item.form, item.voltage === 400 ? 400 : 230, item.mode === "kW" || item.mode === "A" ? item.mode : "W"); toast("Cálculo recuperado"); window.scrollTo(0, 0); });
+      box.appendChild(b);
+    });
+  }
+  $("btnSave").addEventListener("click", function () {
+    if (!last || !last.ok) { return; }
+    var list = loadHist();
+    if (list === null) { toast("No se puede guardar en este navegador"); return; }
+    var r = last, d = new Date();
+    list.unshift({
+      summary: d.getDate() + "/" + (d.getMonth() + 1) + " · " + r.voltage + " V · " + fmt(r.P, 0) + " W · " + fmt(r.L, 1) + " m · método " + METHODS[r.method].name,
+      result: r.cable + " · PIA " + r.pia + " A · " + r.tube.text + " · " + fmt(r.dropPct, 2) + " %",
+      form: readForm(), voltage: state.voltage, mode: state.mode
+    });
+    if (list.length > 8) { list.length = 8; }
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); toast("Guardado"); } catch (e) { toast("No se puede guardar en este navegador"); }
+    renderHist();
+  });
+  var clearArmed = false, clearTimer = null;
+  $("btnClear").addEventListener("click", function () {
+    var btn = this;
+    if (!clearArmed) { clearArmed = true; btn.textContent = "Pulsa otra vez"; clearTimer = setTimeout(function () { clearArmed = false; btn.textContent = "Borrar"; }, 3000); return; }
+    clearTimeout(clearTimer); clearArmed = false; btn.textContent = "Borrar";
+    try { window.localStorage.removeItem(STORAGE_KEY); } catch (e) { /* sin almacenamiento */ }
+    renderHist(); toast("Historial borrado");
+  });
+
+  /* --- SVG e impresión --- */
+  $("btnSvg").addEventListener("click", function () {
+    if (!last) { return; }
+    try {
+      var blob = new Blob([buildSvg(last)], { type: "image/svg+xml;charset=utf-8" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = last.ok ? "unifilar_" + fmtSec(last.section).replace(",", "_") + "mm2_" + last.pia + "A.svg" : "unifilar.svg";
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      toast("Esquema descargado");
+    } catch (e) { toast("No se pudo descargar"); }
+  });
+  $("btnPrint").addEventListener("click", function () { window.print(); });
+
+  /* --- notas --- */
+  NOTES.forEach(function (n) {
+    var li = document.createElement("li"); li.textContent = n[0] + " ";
+    if (n[1]) { var f = document.createElement("span"); f.className = "flag"; f.textContent = "VERIFICAR EN REBT"; li.appendChild(f); }
+    $("notesList").appendChild(li);
+  });
+
+  /* --- tests --- */
+  function renderTests() {
+    var res = runTests(), passed = 0, box = $("testList");
+    box.textContent = "";
+    res.forEach(function (r) {
+      if (r.pass) { passed++; }
+      var d = document.createElement("div"), h = document.createElement("h3"), tb = document.createElement("table");
+      d.className = "test " + (r.pass ? "pass" : "fail"); h.textContent = (r.pass ? "✓ " : "✗ ") + r.name; d.appendChild(h);
+      var hr = tb.insertRow(); ["Dato", "Esperado", "Obtenido"].forEach(function (x) { var th = document.createElement("th"); th.textContent = x; hr.appendChild(th); });
+      r.checks.forEach(function (c) {
+        var tr = tb.insertRow(), a = tr.insertCell(), b = tr.insertCell(), g = tr.insertCell();
+        a.textContent = c.label; b.textContent = typeof c.expected === "number" ? fmt(c.expected, 2) : String(c.expected);
+        g.textContent = typeof c.got === "number" ? fmt(c.got, 2) : String(c.got); g.className = c.ok ? "okc" : "ko";
+      });
+      d.appendChild(tb); box.appendChild(d);
+    });
+    $("testBadge").textContent = passed + "/" + res.length + " superados";
+    $("testBadge").className = passed === res.length ? "badge" : "badge fail";
+    return passed;
+  }
+  $("btnTests").addEventListener("click", function () { toast("Tests: " + renderTests() + "/" + TESTS.length + " superados"); });
+
+  update(); renderHist(); renderTests();
+}
+
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", initUI); } else { initUI(); }
+}
+</script>
+</body>
+</html>
